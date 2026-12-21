@@ -121,3 +121,22 @@ test("friction is labeled as an estimate and stays small", () => {
   assert.strictEqual(R.perf.friction.label, "ESTIMATE");
   assert.ok(R.perf.friction.thrust_frac > 0 && R.perf.friction.thrust_frac < 0.1);
 });
+
+test("thrustN reproduces design_calc thrust (S/M/L at design and 100 psig) and F = mdot*Ve + (pe-pa)*Ae", () => {
+  const inp = { T0: 293.15, pa_psia: 14.696, humidity: "dryer PDP -40 C", material: "acrylic", torque_inlb: 60 };
+  const want = { S: [13.1, 22.6], M: [21.9, 37.8], L: [34.5, 59.6] };
+  for (const T of ["S", "M", "L"]) {
+    const G = GEO[T], i = Object.assign({ t_in: G.window_t_mm / 25.4 }, inp);
+    const des = design[T].flow.design;
+    for (const [k, p0, w] of [["design", des.p0_psig, want[T][0]], ["100 psig", 100, want[T][1]]]) {
+      const F = N.thrustN(G, p0, i);
+      assert.ok(Math.abs(F - w) < 0.1, `${T} ${k}: ${F}`);
+      assert.ok(Math.abs(F / design[T].flow[k].thrust_N - 1) < 0.005);
+      const R = N.solve(G, Object.assign({ p0_psig: p0 }, i), {});
+      assert.ok(Math.abs(F - (R.perf.mdot * R.perf.Ve + (R.perf.pe - R.inputs.pa) * R.Ae)) < 1e-9);
+    }
+  }
+  // shock in the nozzle: pe = pa, so no pressure term
+  const R = N.solve(GEO.M, { p0_psig: 5, T0: 293.15, pa_psia: 14.696, humidity: "dryer PDP -40 C", material: "acrylic", t_in: 0.125, torque_inlb: 60 }, {});
+  assert.strictEqual(R.regime, "shock in nozzle"); assert.strictEqual(R.perf.thrust_pressure, 0);
+});

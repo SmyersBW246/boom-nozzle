@@ -71,6 +71,8 @@ footer{color:var(--mute);text-align:center;padding:32px;border-top:1px solid var
 <h2 id="cad">CAD in Fusion</h2>
 <p class="lede">Block, frame and window for each size, modelled to resize from a few key dimensions and exported as STEP.</p>
 <div class="grid">
+  <figure><img src="img/nozzle_block_L.png" alt="Large nozzle block on its own with the flow channel visible" loading="lazy"><figcaption>Size L block with the window and frame removed, so the channel is visible. Air enters the pocket, squeezes through the throat and spreads out to the exit.</figcaption></figure>
+  <figure><img src="img/nozzle_assembly_L.png" alt="Full large nozzle assembly" loading="lazy"><figcaption>Size L fully assembled. The clear window (shown see-through) sits over the channel under the aluminum frame.</figcaption></figure>
   <figure><img src="img/cad_iso_S.png" alt="CAD model of nozzle S" loading="lazy"><figcaption>Size S. Ten 1/4-20 bolts hold a 6061-T6 frame over the acrylic window. The window sits in a clearance pocket and is sealed by an O-ring.</figcaption></figure>
   <figure><img src="img/cad_iso_M.png" alt="CAD model of nozzle M" loading="lazy"><figcaption>Size M. Same layout with a larger inlet chamber (35 x 35 mm) and a 3/8 NPT inlet.</figcaption></figure>
   <figure><img src="img/cad_iso_L.png" alt="CAD model of nozzle L" loading="lazy"><figcaption>Size L. Inlet chamber 49 x 45 mm, 1/2 NPT inlet, 3/4 in window, and a 1/4 in end mill for the largest features.</figcaption></figure>
@@ -78,16 +80,13 @@ footer{color:var(--mute);text-align:center;padding:32px;border-top:1px solid var
 
 <h2 id="cam">CAM for a Haas VF-1</h2>
 <p class="lede">Five setups per size (block top, block bottom, frame underside, frame top, window), post-processed to Haas G-code with 21 operations per size.</p>
-<figure><img src="img/toolpaths_S.png" alt="Toolpaths for nozzle S" loading="lazy"><figcaption>Size S, 208,373 cutting moves across 5 G-code programs, coloured by operation. Stock is 3.625 x 3.513 x 1.05 in.</figcaption></figure>
-<figure><img src="img/toolpaths_M.png" alt="Toolpaths for nozzle M" loading="lazy"><figcaption>Size M, 245,793 cutting moves across 5 programs. Stock is 4.151 x 3.788 x 1.05 in.</figcaption></figure>
-<figure><img src="img/toolpaths_L.png" alt="Toolpaths for nozzle L" loading="lazy"><figcaption>Size L, 298,949 cutting moves across 5 programs. Stock is 5.122 x 4.34 x 1.3 in.</figcaption></figure>
+<figure><img src="img/toolpaths_L.png" alt="Toolpaths for nozzle L" loading="lazy"><figcaption>Size L toolpaths as the example, the other sizes use the same five programs. 298,949 cutting moves. Stock is 5.122 x 4.34 x 1.3 in.</figcaption></figure>
 
-<h2 id="cfd">Flow simulation (CFD) in SU2</h2>
-<p class="lede">2-D simulations without wall friction and with friction and turbulence (Menter SST model), 54,000-cell fine mesh. Source: sim/RESULTS_S6, S7, S8.</p>
+<h2 id="cfd">Flow simulation (CFD)</h2>
+<p class="lede">CFD splits the air in the nozzle into tiny cells and works out speed and pressure in each one. I ran it in the free SU2 program on a flat slice through each nozzle. Each size ran twice, once ignoring wall friction and once with friction and a turbulence model, which estimates how churning air near the walls behaves. The fine grid has 54,000 cells and agrees with a coarse grid to 0.02 percent, so the grid does not set the result. The slow layer of air along the walls takes up part of the channel, so exit Mach comes out about 1.1 percent below the textbook value.</p>
 <div class="grid">
   <figure><img src="img/hero_mach_S_design.png" alt="Mach field, S, design" loading="lazy"><figcaption>S at design (57.84 psig). Simulated exit Mach 1.681, 1.1 % below theory, which the analysis puts down to the slow layer of air along the walls taking up some of the channel. Fine and coarse meshes agree to 0.02 %.</figcaption></figure>
   <figure><img src="img/hero_mach_M_design.png" alt="Mach field, M, design" loading="lazy"><figcaption>M at design. Simulated exit Mach 1.680 and mass flow 0.71 % below the textbook value. Without wall friction the exit Mach is 1.687 (mass averaged).</figcaption></figure>
-  <figure><img src="img/hero_mach_L_design.png" alt="Mach field, L, design" loading="lazy"><figcaption>L at design. Simulated exit Mach 1.681, mass flow 0.69 % below the textbook value.</figcaption></figure>
   <figure><img src="img/hero_mach_L_p100.png" alt="Mach field, L, 100 psig" loading="lazy"><figcaption>L at 100 psig, well above design. Inside the nozzle the flow matches design. The jet leaves above room pressure and keeps spreading outside, peaking at Mach 2.41 about 14.4 mm past the exit before a recompression shock.</figcaption></figure>
 </div>
 <figure><img src="img/jet_particles_L.gif" alt="Animated particles in the L jet" loading="lazy"><figcaption>Animated particle view of the L jet.</figcaption></figure>
@@ -117,8 +116,15 @@ footer{color:var(--mute);text-align:center;padding:32px;border-top:1px solid var
 <li>The friction-free mass flow on M and L is likely not fully settled. Read it as a low bound of 1.5 to 2 %.</li>
 </ul>
 
+<h2 id="test-idea">Possible test setup (hypothetical)</h2>
+<p class="lede">This is only an idea for how the medium nozzle could be instrumented, with pressure taps along the channel and a pitot probe at the exit. It is not designed, built or validated, and nothing here has been tested. The pictures come from a Fusion model made to think the idea through, and every position and part is a placeholder.</p>
+<div class="grid">
+  <figure><img src="img/pitot-setup-iso.png" alt="Hypothetical test setup for the medium nozzle" loading="lazy"><figcaption>Hypothetical setup. Tubes would carry pressure from taps along the channel to a row of gauges.</figcaption></figure>
+  <figure><img src="img/pitot-exit-closeup.png" alt="Hypothetical pitot probe at the medium nozzle exit" loading="lazy"><figcaption>Hypothetical pitot probe at the exit, a small tube that points into the jet and reads the pressure of air brought to a stop.</figcaption></figure>
+</div>
+
 <h2>Try the simulator</h2>
-<p class="lede">Move the supply pressure and watch the flow pattern change.</p>
+<p class="lede">Move the supply pressure and watch the flow pattern change. A thrust gauge sits next to the Mach gauge and reads the push of the jet in newtons.</p>
 <a class="cta" href="sim/index.html">Open interactive nozzle sim</a>
 </main>
 <footer>Mach 1.7 nozzle project. All numbers come from the project's design and results files.</footer>

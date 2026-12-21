@@ -43,8 +43,10 @@ canvas{display:block;width:100%;background:#f4fbff;border-radius:6px}
   </div>
   <div>
     <div class="panel"><h2>Mach gauge (exit)</h2><canvas id="gauge" width="240" height="150"></canvas></div>
+    <div class="panel"><h2>Thrust gauge</h2><canvas id="tgauge" width="240" height="150"></canvas></div>
     <div class="panel"><h2>Readouts</h2>
       <div class="row"><span>Exit Mach</span><b id="rMe">-</b></div>
+      <div class="row"><span>Thrust</span><b id="rThrust">-</b></div>
       <div class="row"><span>Mass flow</span><b id="rMdot">-</b></div>
       <div class="row"><span>Exit pressure</span><b id="rPe">-</b></div>
       <div class="row"><span>Throat</span><b id="rThroat">-</b></div>
@@ -156,10 +158,23 @@ function gauge(Me) {
   g.fillStyle = "#123"; g.beginPath(); g.arc(cx, cy, 7, 0, 6.283); g.fill();
   g.font = "bold 18px sans-serif"; g.fillText("M " + Me.toFixed(2), cx, cy + 22);
 }
+function tgauge(F) {
+  const g = $("tgauge").getContext("2d"), w = 240, h = 150, cx = 120, cy = 125, r = 95;
+  const ref = N.thrustN(G, 120, { tier, T0: 293.15, pa_psia: 14.696, humidity: "dryer PDP -40 C", material: "acrylic", t_in: G.window_t_mm / 25.4, torque_inlb: 60 });
+  const step = ref > 60 ? 20 : 10, top = Math.ceil(ref / step) * step;
+  g.clearRect(0, 0, w, h); g.lineWidth = 16;
+  const A = f => Math.PI * (1 + Math.min(f, top) / top);
+  g.strokeStyle = "#1f6fb2"; g.beginPath(); g.arc(cx, cy, r, A(0), A(top)); g.stroke();
+  g.fillStyle = "#123"; g.font = "12px sans-serif"; g.textAlign = "center";
+  for (let f = 0; f <= top + 1e-6; f += step) { const a = A(f); g.fillText(String(f), cx + Math.cos(a) * (r - 24), cy + Math.sin(a) * (r - 24) + 4); }
+  const a = A(F); g.strokeStyle = "#123"; g.lineWidth = 4; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * (r - 6), cy + Math.sin(a) * (r - 6)); g.stroke();
+  g.fillStyle = "#123"; g.beginPath(); g.arc(cx, cy, 7, 0, 6.283); g.fill();
+  g.font = "bold 18px sans-serif"; g.fillText(F.toFixed(1) + " N", cx, cy + 22);
+}
 function update() {
   const P = R.perf, r = REG[R.regime] || ["?", "#777"];
   $("p0v").textContent = (+$("p0").value).toFixed(1);
-  $("rMe").textContent = P.Me.toFixed(3); $("rMdot").textContent = P.mdot_gps.toFixed(1) + " g/s";
+  $("rMe").textContent = P.Me.toFixed(3); $("rThrust").textContent = P.thrust.toFixed(1) + " N"; $("rMdot").textContent = P.mdot_gps.toFixed(1) + " g/s";
   $("rPe").textContent = (P.pe / N.PSI).toFixed(2) + " psia"; $("rThroat").textContent = G.throat_width_mm.toFixed(1) + " mm";
   $("regime").textContent = r[0]; $("regime").style.background = r[1];
   const f = v => v.toFixed(2), B = R.bounds;
@@ -167,7 +182,7 @@ function update() {
     "shock in nozzle": "Throat is choked and a normal shock sits in the diverging section (" + f(B.first_critical) + " to " + f(B.shock_at_exit) + " psig).",
     "over-expanded": "Exit pressure is below ambient. Oblique shocks form at the lip.", "design": "Exit pressure matches ambient. The jet is nearly shock free.",
     "under-expanded": "Exit pressure is above ambient. The jet expands outside and forms shock diamonds." })[R.regime];
-  gauge(P.Me);
+  gauge(P.Me); tgauge(P.thrust);
 }
 $("p0").addEventListener("input", () => { solve(); update(); draw(); });
 $("play").onclick = () => running = true; $("pause").onclick = () => running = false;

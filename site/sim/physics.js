@@ -176,6 +176,11 @@
     return out;
   }
 
+  // Thrust in newtons, F = mdot*Ve + (pe - pa)*Ae. When a shock sits in the nozzle or the exit is subsonic, pe = pa, so only the momentum term remains.
+  function thrustN(G, p0_psig, inp) {
+    return solve(G, Object.assign({}, inp || {}, { p0_psig }), {}).perf.thrust;
+  }
+
   // ---------- 3.8 structural ----------
   function structuralAt(G, inp, cal, p0g) {
     cal = cal || {};
@@ -225,6 +230,6 @@
 
   const api = { g, R, PSI, T0T, p0p, AR, M_of_AR, M_of_p0p, ns_p, ns_M2, ns_T, ns_p0, pitot, nu, oblique_from_pratio,
     p_ice, p_liq, HUMIDITY, MATERIALS, ROARK, BOLT, ORING_GAP_ALLOW, boundaries, boundaryPressures, geom, solve,
-    structuralAt, failurePressure, MODES };
+    structuralAt, failurePressure, MODES, thrustN };
   if (typeof module !== "undefined") module.exports = api; else root.Nozzle = api;
 })(typeof window !== "undefined" ? window : this);
