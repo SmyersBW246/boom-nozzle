@@ -33,15 +33,15 @@ footer{color:var(--mute);text-align:center;padding:32px;border-top:1px solid var
 <body>
 <header>
   <h1>Mach 1.7 Supersonic Air Nozzle</h1>
-  <p>A planar converging-diverging nozzle with an acrylic window, built to show a supersonic jet in a schlieren demo. Three sizes (S, M, L) were designed, modelled in CAD, programmed for CNC, and simulated in CFD and FEA.</p>
+  <p>A flat air nozzle that narrows and then widens to push shop air past the speed of sound, with a clear acrylic window so a light-and-mirror camera setup can show the shock waves. Three sizes (S, M, L) were designed, modelled in CAD, programmed for CNC, and checked with flow simulation (CFD) and stress simulation (FEA).</p>
   <div class="tags"><span>Design</span><span>Fusion CAD</span><span>Haas VF-1 CAM</span><span>SU2 CFD</span><span>CalculiX FEA</span></div>
   <nav><a href="#design">Design</a><a href="#cad">CAD</a><a href="#cam">CAM</a><a href="#cfd">CFD</a><a href="#fea">FEA</a><a href="#issues">Open issues</a><a href="sim/index.html">Interactive sim</a></nav>
 </header>
 <main>
 
 <figure>
-  <img src="img/mach_threeup_SML.png" alt="Design-point Mach field for S, M and L nozzles">
-  <figcaption>Design-point Mach field for all three sizes, from 2-D RANS (SU2) at each size's Mach 1.7 design supply pressure, on one colour scale. Throats are 4.0, 5.0 and 7.0 mm. Exit Mach from RANS is 1.681 (S), 1.680 (M) and 1.681 (L).</figcaption>
+  <img src="img/mach_threeup_SML.png" alt="Simulated air speed at design pressure for S, M and L nozzles">
+  <figcaption>Simulated air speed for all three sizes, each at the supply pressure that gives Mach 1.7, on one colour scale. The 2-D simulation (SU2) includes wall friction. Throats are 4.0, 5.0 and 7.0 mm. Simulated exit Mach is 1.681 (S), 1.680 (M) and 1.681 (L).</figcaption>
 </figure>
 
 <h2 id="design">Design</h2>
@@ -50,75 +50,75 @@ footer{color:var(--mute);text-align:center;padding:32px;border-top:1px solid var
 <tr><th></th><th>S</th><th>M</th><th>L</th></tr>
 <tr><td>Throat width x depth (mm)</td><td>4 x 6</td><td>5 x 8</td><td>7 x 9</td></tr>
 <tr><td>Throat area (mm&sup2;)</td><td>24</td><td>40</td><td>63</td></tr>
-<tr><td>Divergent contour</td><td>8 deg wedge</td><td>MOC min. length</td><td>MOC min. length</td></tr>
+<tr><td>Widening wall shape</td><td>8 deg straight</td><td>Shortest even-flow curve</td><td>Shortest even-flow curve</td></tr>
 <tr><td>Inlet port</td><td>1/4 NPT</td><td>3/8 NPT</td><td>1/2 NPT</td></tr>
 <tr><td>Mass flow at 57.8 psig</td><td>28.3 g/s</td><td>47.2 g/s</td><td>74.4 g/s</td></tr>
 <tr><td>Design thrust</td><td>13.1 N</td><td>21.9 N</td><td>34.6 N</td></tr>
 <tr><td>Window (cast acrylic)</td><td>1/2 in</td><td>1/2 in</td><td>3/4 in</td></tr>
 </table>
 <figure>
-  <img src="img/sweep_1d.png" alt="1-D sweep of exit conditions versus supply pressure">
+  <img src="img/sweep_1d.png" alt="Textbook prediction of exit conditions versus supply pressure">
   <figcaption>
   <ul>
     <li>Design exit Mach 1.7 at 57.84 psig supply (area ratio 1.338, p0/pe 4.936), perfect gas, 293 K supply.</li>
-    <li>Below 2.75 psig the flow is subsonic. From 2.75 to 7.94 psig a normal shock sits in the diverging section.</li>
-    <li>From 7.94 psig to design the jet is over-expanded. Above design it is under-expanded.</li>
-    <li>Boundary-layer estimate lowers exit Mach to about 1.68 to 1.69.</li>
+    <li>Below 2.75 psig the air never reaches the speed of sound. From 2.75 to 7.94 psig a shock wave sits in the widening section.</li>
+    <li>From 7.94 psig to design the jet leaves at lower pressure than the room. Above design it leaves at higher pressure.</li>
+    <li>Allowing for the slow layer of air along the walls lowers exit Mach to about 1.68 to 1.69.</li>
     <li>Supply air must be dry (dew point -40 C or lower), or condensation fog appears in the jet.</li>
   </ul></figcaption>
 </figure>
 
 <h2 id="cad">CAD in Fusion</h2>
-<p class="lede">Parametric block, frame and window per size, exported as STEP.</p>
+<p class="lede">Block, frame and window for each size, modelled to resize from a few key dimensions and exported as STEP.</p>
 <div class="grid">
   <figure><img src="img/cad_iso_S.png" alt="CAD model of nozzle S" loading="lazy"><figcaption>Size S. Ten 1/4-20 bolts hold a 6061-T6 frame over the acrylic window. The window sits in a clearance pocket and is sealed by an O-ring.</figcaption></figure>
-  <figure><img src="img/cad_iso_M.png" alt="CAD model of nozzle M" loading="lazy"><figcaption>Size M. Same layout with a larger plenum (35 x 35 mm) and a 3/8 NPT inlet.</figcaption></figure>
-  <figure><img src="img/cad_iso_L.png" alt="CAD model of nozzle L" loading="lazy"><figcaption>Size L. Plenum 49 x 45 mm, 1/2 NPT inlet, 3/4 in window, and a 1/4 in end mill for the largest features.</figcaption></figure>
+  <figure><img src="img/cad_iso_M.png" alt="CAD model of nozzle M" loading="lazy"><figcaption>Size M. Same layout with a larger inlet chamber (35 x 35 mm) and a 3/8 NPT inlet.</figcaption></figure>
+  <figure><img src="img/cad_iso_L.png" alt="CAD model of nozzle L" loading="lazy"><figcaption>Size L. Inlet chamber 49 x 45 mm, 1/2 NPT inlet, 3/4 in window, and a 1/4 in end mill for the largest features.</figcaption></figure>
 </div>
 
 <h2 id="cam">CAM for a Haas VF-1</h2>
 <p class="lede">Five setups per size (block top, block bottom, frame underside, frame top, window), post-processed to Haas G-code with 21 operations per size.</p>
-<figure><img src="img/toolpaths_S.png" alt="Toolpaths for nozzle S" loading="lazy"><figcaption>Size S: 208,373 cutting moves across 5 G-code programs, coloured by operation. Stock is 3.625 x 3.513 x 1.05 in.</figcaption></figure>
-<figure><img src="img/toolpaths_M.png" alt="Toolpaths for nozzle M" loading="lazy"><figcaption>Size M: 245,793 cutting moves across 5 programs. Stock is 4.151 x 3.788 x 1.05 in.</figcaption></figure>
-<figure><img src="img/toolpaths_L.png" alt="Toolpaths for nozzle L" loading="lazy"><figcaption>Size L: 298,949 cutting moves across 5 programs. Stock is 5.122 x 4.34 x 1.3 in.</figcaption></figure>
+<figure><img src="img/toolpaths_S.png" alt="Toolpaths for nozzle S" loading="lazy"><figcaption>Size S, 208,373 cutting moves across 5 G-code programs, coloured by operation. Stock is 3.625 x 3.513 x 1.05 in.</figcaption></figure>
+<figure><img src="img/toolpaths_M.png" alt="Toolpaths for nozzle M" loading="lazy"><figcaption>Size M, 245,793 cutting moves across 5 programs. Stock is 4.151 x 3.788 x 1.05 in.</figcaption></figure>
+<figure><img src="img/toolpaths_L.png" alt="Toolpaths for nozzle L" loading="lazy"><figcaption>Size L, 298,949 cutting moves across 5 programs. Stock is 5.122 x 4.34 x 1.3 in.</figcaption></figure>
 
-<h2 id="cfd">CFD in SU2</h2>
-<p class="lede">2-D Euler and Menter SST RANS, 54,000-cell fine mesh. Source: sim/RESULTS_S6, S7, S8.</p>
+<h2 id="cfd">Flow simulation (CFD) in SU2</h2>
+<p class="lede">2-D simulations without wall friction and with friction and turbulence (Menter SST model), 54,000-cell fine mesh. Source: sim/RESULTS_S6, S7, S8.</p>
 <div class="grid">
-  <figure><img src="img/hero_mach_S_design.png" alt="Mach field, S, design" loading="lazy"><figcaption>S at design (57.84 psig). RANS exit Mach 1.681, 1.1 % below theory, which the analysis attributes to boundary-layer blockage. Fine and coarse meshes agree to 0.02 %.</figcaption></figure>
-  <figure><img src="img/hero_mach_M_design.png" alt="Mach field, M, design" loading="lazy"><figcaption>M at design. RANS exit Mach 1.680 and mass flow 0.71 % below 1-D. Euler exit Mach 1.687 (mass averaged).</figcaption></figure>
-  <figure><img src="img/hero_mach_L_design.png" alt="Mach field, L, design" loading="lazy"><figcaption>L at design. RANS exit Mach 1.681, mass flow 0.69 % below 1-D.</figcaption></figure>
-  <figure><img src="img/hero_mach_L_p100.png" alt="Mach field, L, 100 psig" loading="lazy"><figcaption>L at 100 psig, under-expanded. Inside the nozzle the flow matches design. The jet keeps expanding outside, peaking at Mach 2.41 about 14.4 mm past the exit before a recompression shock.</figcaption></figure>
+  <figure><img src="img/hero_mach_S_design.png" alt="Mach field, S, design" loading="lazy"><figcaption>S at design (57.84 psig). Simulated exit Mach 1.681, 1.1 % below theory, which the analysis puts down to the slow layer of air along the walls taking up some of the channel. Fine and coarse meshes agree to 0.02 %.</figcaption></figure>
+  <figure><img src="img/hero_mach_M_design.png" alt="Mach field, M, design" loading="lazy"><figcaption>M at design. Simulated exit Mach 1.680 and mass flow 0.71 % below the textbook value. Without wall friction the exit Mach is 1.687 (mass averaged).</figcaption></figure>
+  <figure><img src="img/hero_mach_L_design.png" alt="Mach field, L, design" loading="lazy"><figcaption>L at design. Simulated exit Mach 1.681, mass flow 0.69 % below the textbook value.</figcaption></figure>
+  <figure><img src="img/hero_mach_L_p100.png" alt="Mach field, L, 100 psig" loading="lazy"><figcaption>L at 100 psig, well above design. Inside the nozzle the flow matches design. The jet leaves above room pressure and keeps spreading outside, peaking at Mach 2.41 about 14.4 mm past the exit before a recompression shock.</figcaption></figure>
 </div>
 <figure><img src="img/jet_particles_L.gif" alt="Animated particles in the L jet" loading="lazy"><figcaption>Animated particle view of the L jet.</figcaption></figure>
-<p class="lede">At 5 psig, 1-D theory predicts a normal shock in the nozzle, but RANS shows a smeared compression instead of a distinct shock (S, M and L).</p>
+<p class="lede">At 5 psig, the textbook model predicts a sharp shock wave in the nozzle, but the simulation with friction shows a gradual pressure rise instead (S, M and L).</p>
 
-<h2 id="fea">FEA in CalculiX</h2>
-<p class="lede">Window and block were each modelled with 10-node tetrahedra. Safety factors (SF) below are from the results files.</p>
+<h2 id="fea">Stress simulation (FEA) in CalculiX</h2>
+<p class="lede">Window and block were each modelled with 10-node tetrahedral elements. Safety factors (SF) below are from the results files.</p>
 <table>
 <tr><th>Case</th><th>S</th><th>M</th><th>L</th></tr>
 <tr><td>Window, gas load, 125 psig (SF on ultimate)</td><td>15.8</td><td>11.8</td><td>13.4</td></tr>
 <tr><td>Window, gas load, 250 psig</td><td>7.9</td><td>5.9</td><td>6.7</td></tr>
 <tr><td>Block, 125 psig (SF on yield, 1 mm depth)</td><td>2.6</td><td>2.5</td><td>2.8</td></tr>
 <tr><td>Block, 250 psig</td><td>2.8</td><td>2.9</td><td>3.3</td></tr>
-<tr><td>Window under bolt preload, 60 in-lb (SF vs 10.3 MPa guide)</td><td>0.28</td><td>0.50</td><td>0.77</td></tr>
+<tr><td>Window under bolt clamping, 60 in-lb (SF vs 10.3 MPa guide)</td><td>0.28</td><td>0.50</td><td>0.77</td></tr>
 </table>
 <ul>
-<li>The acrylic window is checked against Roark plate formulas. CalculiX stress is 0.756 (S), 0.722 (M) and 0.829 (L) of the simply supported value.</li>
+<li>The acrylic window is checked against standard hand formulas for flat plates. CalculiX stress is 0.756 (S), 0.722 (M) and 0.829 (L) of the value for a plate resting loosely on its edges.</li>
 <li>M at 250 psig reaches 11.7 MPa, above the 10.3 MPa long-term guide for acrylic. L is at 10.3 MPa. 250 psig is the 2x proof case.</li>
 <li>Fusion Simulation was not used as a cross-check (open issue 12).</li>
 </ul>
 
 <h2 id="issues">Open issues</h2>
-<div class="callout"><b>Bolt preload (issue #9), open.</b> Ten bolts at 60 in-lb give about 5.3 kN each, so about 52 kN clamps the window. That is about 27 MPa on the block land and about 36 MPa under the frame strip, against a 10.3 MPa long-term guide for cast acrylic. The preload, not the gas pressure, sets the block stress. Candidate fixes are lower torque (about 15 in-lb) or a window cut slightly below pocket depth so the frame lands on the aluminum. The fix is not chosen yet.</div>
+<div class="callout"><b>Bolt clamping (issue #9), open.</b> Ten bolts at 60 in-lb give about 5.3 kN each, so about 52 kN clamps the window. That is about 27 MPa on the block land and about 36 MPa under the frame strip, against a 10.3 MPa long-term guide for cast acrylic. The bolt clamping, not the air pressure, sets the block stress. Candidate fixes are lower torque (about 15 in-lb) or a window cut slightly below pocket depth so the frame lands on the aluminum. The fix is not chosen yet.</div>
 <ul>
 <li>O-ring extrusion gap (0.010 in) is an approximate value that still needs confirmation from the Parker handbook.</li>
 <li>Acrylic sheet thickness varies by about 10 %, so the window must be measured before CAM.</li>
-<li>Euler mass flow on M and L is likely not converged, read it as a low bound of 1.5 to 2 %.</li>
+<li>The friction-free mass flow on M and L is likely not fully settled. Read it as a low bound of 1.5 to 2 %.</li>
 </ul>
 
 <h2>Try the simulator</h2>
-<p class="lede">Move the supply pressure and watch the flow regime change.</p>
+<p class="lede">Move the supply pressure and watch the flow pattern change.</p>
 <a class="cta" href="sim/index.html">Open interactive nozzle sim</a>
 </main>
 <footer>Mach 1.7 nozzle project. All numbers come from the project's design and results files.</footer>
