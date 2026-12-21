@@ -223,113 +223,88 @@ def mmss(sec):
 def content():
     r = REF
     pd = r["p0_design_psig"]
+    rt = {T: DC[T]["runtime_s"] for T in TIERS}
+    rS = CFD["S"]["rans_design_fine"]["exit_M_massavg"]
+    mS = (CFD["S"]["rans_design_fine"]["mdot_per_m_full"] / SRC_MD["S"]["mdot1d_design"] - 1) * 100
+    cS, bS = FEA["S"]["cover_125"], FEA["S"]["block_125"]
+    blk_sf1 = AL_YIELD / bS["vm_max_below_top_1mm_MPa"]
+    cyc_min = sum(t for _, t in CYC["S"]) / 60
+    assert len(G["S"]["bolts"]) == 10
+    st = {k: CAMJ["S"][k]["stock"] for k in ("block", "frame", "window")}
+    wt_in = G["S"]["wt"] / IN
     B = []
-    abstract = (f"This report gives the design of a flat nozzle that narrows to a throat and then widens to accelerate dry compressed air "
-                f"to Mach 1.7. Three sizes, called S, M and L, share one exit-to-throat area ratio of {r['A_Astar']:.3f} and "
-                f"one design supply pressure of {pd:.1f} psig, and they differ only in throat area "
-                f"({sml(lambda T: DC[T]['A_star_mm2'], 0)} mm²). Ideal one-dimensional flow theory, with no friction or heat loss, gives an exit "
-                f"velocity of {r['Ve']:.1f} m/s for all three and a design thrust of {sml(lambda T: FL[T]['design']['thrust_N'])} N "
-                f"from the smallest size to the largest. The S nozzle needs {FL['S']['design']['scfm']:.1f} scfm, which a shop compressor with a "
-                f"30 gal receiver can hold for about {DC['S']['runtime_s']['30 gal']['adiabatic']:.0f} to "
-                f"{DC['S']['runtime_s']['30 gal']['isothermal']:.0f} s, so it is the recommended first build.")
+    abstract = (f"I designed a flat air nozzle that narrows to a throat and then widens, so that dry shop air speeds up past "
+                f"the speed of sound and leaves at Mach 1.7. It comes in three sizes, S, M and L, which share one exit-to-throat "
+                f"area ratio of {r['A_Astar']:.3f} and one design supply pressure of {pd:.1f} psig. This proposal sums up the "
+                f"research behind the design, the design, CAD, machining and simulation work that is already done, what I "
+                f"concluded from it, and what I need to build and test the small size. The S nozzle gives "
+                f"{FL['S']['design']['thrust_N']:.1f} N of thrust at the design point and needs {FL['S']['design']['scfm']:.1f} scfm "
+                f"of air, which a 30 gal receiver can supply for about {rt['S']['30 gal']['adiabatic']:.0f} to "
+                f"{rt['S']['30 gal']['isothermal']:.0f} s.")
     index = "High-speed airflow, supersonic nozzle, Mach number, shock wave, thrust."
 
-    B.append(("h", "Introduction"))
-    B.append(("p", "The goal of this project is a Mach 1.7 nozzle that runs on compressed air. Its flat channel narrows to a "
-                   "throat and then widens, which lets the air pass the speed of sound. The nozzle is milled from 6061-T6 aluminum and closed with a cast acrylic window so the flow can be "
-                   "seen, and the test plan compares measured wall pressures with ideal one-dimensional flow theory, "
-                   "including shock waves [1], over the full range of supply pressures."))
-    B.append(("p", "The department air supply has not been measured yet, so three sizes bracket the likely supplies. All three "
-                   "have the same area ratio and run at the same supply pressure, which means every Mach number and pressure "
-                   "ratio in this report applies to all three. Only the mass flow and the thrust scale with the throat "
-                   "area."))
-
-    B.append(("h", "Nozzle Geometry"))
-    geo_rows = [
-        ["Throat width, h_t (mm)", *[f(G[T]["ht"], 1) for T in TIERS]],
-        ["Channel depth, d (mm)", *[f(G[T]["d"], 1) for T in TIERS]],
-        ["Throat area, A* (mm²)", *[f(DC[T]["A_star_mm2"], 0) for T in TIERS]],
-        ["Exit width (mm)", *[f(G[T]["exw"], 2) for T in TIERS]],
-        ["Exit area, A_e (mm²)", *[f(ae_mm2(T), 1) for T in TIERS]],
-        [f"A_e / A*, CAD (design {r['A_Astar']:.4f})", *[f(G[T]["ARm"], 4) for T in TIERS]],
-        ["Widening length (mm)", *[f(DC[T]["L_div_mm"], 2) for T in TIERS]],
-        ["Widening wall shape", *[("8° straight" if DC[T]["contour"] == "wedge" else "Curved, MOC") for T in TIERS]],
-        ["Exit-angle factor, λ", *[f(LAM[T], 3) for T in TIERS]],
-        ["Supply port", *[DC[T]["port"] for T in TIERS]],
-    ]
-    B.append(("p", f"Table I lists the main dimensions, which come from the CAD models. The S nozzle uses a straight 8° "
-                   f"wall in the widening section, which is simple to mill and loses {(1 - LAM['S']) * 100:.1f} % of "
-                   f"thrust because the air leaves at a slight angle (exit-angle factor λ = {LAM['S']:.3f}). M and L use the "
-                   f"shortest curved wall that still gives an even, straight exit flow, found with a standard supersonic "
-                   f"design method (MOC) [1], [2]. Each throat has a start arc of radius 2h_t, and the inlet chamber is "
-                   f"seven throat widths wide, which keeps the air there nearly still at Mach {DC['S']['plenum_M']:.3f}. Fig. 1 compares the three wall shapes."))
-    B.append(("fig", "walls.png", "Upper wall of the flow channel for the three nozzles, measured from the throat. The "
-                                  "inlet chamber is on the left and the exit plane is the short vertical line on the right. Each "
-                                  "channel is symmetric about y = 0."))
-    B.append(("tbl", "Nozzle dimensions", ["Quantity", "S", "M", "L"], geo_rows))
-
-    B.append(("h", "Mach Number"))
-    B.append(("p", "The exit Mach number sets the area ratio and the supply pressure. Equations (1) to (3) are the "
-                   "standard relations for ideal air flowing with no friction or heat loss [1]."))
+    # ------------------------------------------------ I. Research
+    B.append(("h", "Research"))
+    B.append(("p", "The goal is a nozzle that pushes compressed air to Mach 1.7 and has a clear acrylic window, so a light-and-"
+                   "mirror camera setup can show the shock waves inside and past the exit. I used the standard textbook "
+                   "relations for ideal air that flows with no friction or heat loss [1] to set the shape and the supply "
+                   "pressure, and then checked them against computer simulations (Section II)."))
+    B.append(("h2", "Mach number"))
+    B.append(("p", "The Mach number is the flow speed divided by the local speed of sound. Equations (1) to (3) link it to the "
+                   "channel area, the temperature and the pressure [1]."))
     B.append(("eq", "M = V / a, quad a = sqrt(gamma R T)", "M = V / a, a = sqrt(γ R T)"))
     B.append(("eq", "A / A^* = 1/M [2/(gamma+1) (1 + (gamma-1)/2 M^2)]^((gamma+1)/(2(gamma-1)))",
               "A/A* = (1/M) [ (2/(γ+1)) (1 + (γ−1)/2 M²) ]^((γ+1)/(2(γ−1)))"))
     B.append(("eq", "T_0 / T = 1 + (gamma-1)/2 M^2, quad p_0 / p = (T_0 / T)^(gamma/(gamma-1))",
               "T0/T = 1 + (γ−1)/2 M², p0/p = (T0/T)^(γ/(γ−1))"))
-    tp = DC  # shorthand
     B.append(("bul", [
-        f"Variables. {{M}} is the Mach number, {{V}} the local flow speed, {{a}} the speed of sound, γ = 1.4 the ratio of specific "
-        f"heats of air, {{R}} = 287 J/(kg K) the gas constant, {{T}} the local air temperature, {{A}} the channel area at a station, A* "
-        f"the throat area where {{M}} = 1, and T_0 and p_0 the temperature and pressure of the still air in the inlet chamber, with "
-        f"T_0 = {T0:.0f} K.",
-        f"Area ratio. Equation (2) with M_e = 1.70 gives A_e/A* = {r['A_Astar']:.3f}. The CAD exit areas give "
-        f"{sml(lambda T: G[T]['ARm'], 4)} for S / M / L, within 0.03 % of the target.",
-        f"Pressure and temperature ratios. Equation (3) at M_e = 1.70 gives T_0/T_e = {r['T0_over_Te']:.3f} and "
-        f"p_0/p_e = {r['p0_over_pe']:.3f}.",
-        f"Design supply pressure. The exit is matched when p_e equals ambient, {PA:.3f} psia, so "
+        f"In these equations {{M}} is the Mach number, {{V}} the flow speed, {{a}} the speed of sound, γ = 1.4 for air, "
+        f"{{R}} = 287 J/(kg K), {{T}} the air temperature, {{A}} the channel area, A* the throat area where {{M}} = 1, and T_0 "
+        f"and p_0 the temperature and pressure of the still air in the inlet chamber, with T_0 = {T0:.0f} K.",
+        f"Equation (2) with M_e = 1.70 gives an exit-to-throat area ratio of {r['A_Astar']:.3f}, so every size was drawn "
+        f"with that ratio. The CAD exit areas give {sml(lambda T: G[T]['ARm'], 4)} for S / M / L, within 0.03 % of the target.",
+        f"Equation (3) at M_e = 1.70 gives T_0/T_e = {r['T0_over_Te']:.3f} and p_0/p_e = {r['p0_over_pe']:.3f}. The jet "
+        f"leaves cleanly when its exit pressure equals room pressure ({PA:.3f} psia), so the design supply pressure is "
         f"p_0 = {r['p0_over_pe']:.3f} × {PA:.3f} = {r['p0_design_psia']:.2f} psia, or {pd:.2f} psig.",
-        f"Exit velocity. T_e = {T0:.0f} / {r['T0_over_Te']:.3f} = {r['Te_K']:.1f} K, so a_e = {A_E:.1f} m/s and "
-        f"V_e = M_e a_e = {r['Ve']:.1f} m/s. These exit values are the same for all three sizes.",
-        f"Below {r['p0_first_crit_psig']:.2f} psig the air never reaches the speed of sound, even at the throat.",
-        f"From {r['p0_first_crit_psig']:.2f} to {r['p0_shock_exit_psig']:.2f} psig the air passes the speed of sound "
-        f"after the throat, then a shock wave, a sudden jump in pressure that slows the air below sonic speed, "
-        f"stands in the widening section. At 5 psig the shock sits "
-        f"{sml(lambda T: float(SW5[T]['shock_x_mm']), 2)} mm past the throat for S / M / L, and the exit Mach number "
-        f"drops to {float(SW5['S']['Me']):.3f}.",
-        f"From {r['p0_shock_exit_psig']:.2f} to {pd:.2f} psig the exit Mach number is 1.70 and the jet is "
-        f"over-expanded, meaning it leaves below room pressure, so angled shock waves form outside the exit. Below "
-        f"about {r['p0_summerfield_psig']:.1f} psig the Summerfield rule predicts that the flow peels away from the "
-        f"walls inside the nozzle [3].",
-        f"Above {pd:.2f} psig the exit Mach number stays at 1.70 and the jet is under-expanded, meaning it leaves "
-        f"above room pressure, so it keeps spreading and speeding up past the exit. At 100 psig the exit pressure is {FL['S']['100 psig']['pe_psia']:.2f} psia.",
+        f"At that point the exit air is at T_e = {r['Te_K']:.1f} K, so the speed of sound there is a_e = {A_E:.1f} m/s and "
+        f"the exit speed is V_e = M_e a_e = {r['Ve']:.1f} m/s for all three sizes.",
+        f"Below {r['p0_first_crit_psig']:.2f} psig the air never reaches the speed of sound, even at the throat, so the "
+        f"nozzle acts like a plain restriction.",
+        f"From {r['p0_first_crit_psig']:.2f} to {r['p0_shock_exit_psig']:.2f} psig the air goes past the speed of sound "
+        f"after the throat and then hits a shock wave, a sudden jump in pressure that slows it back below sonic speed. At "
+        f"5 psig the shock sits {sml(lambda T: float(SW5[T]['shock_x_mm']), 2)} mm past the throat for S / M / L, so the "
+        f"exit Mach number drops to {float(SW5['S']['Me']):.3f}.",
+        f"From {r['p0_shock_exit_psig']:.2f} to {pd:.2f} psig the exit Mach number is 1.70 but the jet leaves below room "
+        f"pressure, so angled shock waves form just outside the exit. Below about {r['p0_summerfield_psig']:.1f} psig a "
+        f"common rule of thumb for this case (the Summerfield rule [3]) predicts that the flow peels off the walls inside "
+        f"the nozzle.",
+        f"Above {pd:.2f} psig the exit Mach number stays at 1.70 and the jet leaves above room pressure, so it keeps "
+        f"spreading and speeding up past the exit. At 100 psig the exit pressure is {FL['S']['100 psig']['pe_psia']:.2f} psia.",
     ]))
-
-    B.append(("h", "Mass Flow and Thrust"))
-    B.append(("p", "Once the air at the throat reaches the speed of sound (choked flow), the mass flow depends only on the supply conditions and the throat area, "
-                   "and the thrust follows from a momentum balance on the nozzle [1]."))
+    B.append(("h2", "Thrust"))
+    B.append(("p", "Once the throat reaches the speed of sound the flow is choked, which means the mass flow depends only on "
+                   "the supply pressure, the supply temperature and the throat area. The thrust then follows from a "
+                   "momentum balance on the nozzle [1]."))
     B.append(("eq", "dot(m) = C p_0 A^* / sqrt(T_0), quad C = sqrt(gamma / R) (2/(gamma+1))^((gamma+1)/(2(gamma-1)))",
               "ṁ = C p0 A* / sqrt(T0), C = sqrt(γ/R) (2/(γ+1))^((γ+1)/(2(γ−1)))"))
     B.append(("eq", "F = lambda dot(m) V_e + (p_e - p_a) A_e", "F = λ ṁ Ve + (pe − pa) Ae"))
     B.append(("bul", [
-        f"Variables. ṁ is the mass flow, {{C}} = {r['C_mdot']:.4f} s K^½/m for air, {{F}} the thrust, λ the exit-angle factor "
-        f"from Table I, V_e the exit velocity, p_e the exit pressure, p_a the ambient pressure ({PA:.3f} psia) "
-        f"and A_e = {r['A_Astar']:.3f} A* the exit area.",
-        "The first term of (5) is the momentum thrust and the second is the pressure thrust, which adds to the total "
-        "when the jet leaves above room pressure and takes away from it when it leaves below.",
-        f"At the design point p_e = p_a, so the pressure term is zero and {{F}} = λ ṁ V_e. For S this is "
-        f"{LAM['S']:.3f} × {FL['S']['design']['mdot_gps'] / 1000:.4f} kg/s × {r['Ve']:.1f} m/s = "
+        f"In these equations ṁ is the mass flow, {{C}} = {r['C_mdot']:.4f} s K^½/m for air, {{F}} the thrust, p_a the room "
+        f"pressure, A_e = {r['A_Astar']:.3f} A* the exit area, and λ a factor below 1 that accounts for air leaving at a "
+        f"slight angle.",
+        "The first term of (5) is the push from the moving air and the second is the push from pressure, which adds thrust "
+        "when the jet leaves above room pressure and takes it away when the jet leaves below.",
+        f"At the design point the exit pressure equals room pressure, so the pressure term is zero and {{F}} = λ ṁ V_e. "
+        f"For S this is {LAM['S']:.3f} × {FL['S']['design']['mdot_gps'] / 1000:.4f} kg/s × {r['Ve']:.1f} m/s = "
         f"{FL['S']['design']['thrust_N']:.1f} N.",
-        f"At 100 psig the mass flow rises in proportion to p_0. M_e and V_e do not change. The exit pressure is "
-        f"{FL['S']['100 psig']['pe_psia'] - PA:.2f} psi above ambient, which adds "
-        f"{sml(lambda T: f_pres(T, '100 psig'), 2)} N of pressure thrust for S / M / L.",
-        f"At 5 psig the shock leaves a subsonic exit at M_e = {float(SW5['S']['Me']):.3f} with p_e = p_a and "
-        f"V_e = {float(SW5['S']['Ve']):.1f} m/s, so {{F}} = ṁ V_e and the thrust is small.",
+        f"Raising the supply to 100 psig raises the mass flow in proportion to p_0 while M_e and V_e stay the same, so the "
+        f"thrust grows. The exit pressure is then {FL['S']['100 psig']['pe_psia'] - PA:.2f} psi above room pressure, which "
+        f"adds {sml(lambda T: f_pres(T, '100 psig'), 2)} N of pressure thrust for S / M / L.",
+        f"At 5 psig the shock leaves the exit below sonic speed at M_e = {float(SW5['S']['Me']):.3f} and "
+        f"V_e = {float(SW5['S']['Ve']):.1f} m/s, so the thrust is small. Table I lists the full set.",
     ]))
     thr_rows = [
-        ["Supply pressure, p_0 (psig)", "5", f"{pd:.1f}", "100"],
         ["Exit Mach number, M_e", f"{float(SW5['S']['Me']):.3f}", "1.700", "1.700"],
-        ["Exit pressure, p_e (psia)", f"{float(SW5['S']['pe_psia']):.2f}", f"{FL['S']['design']['pe_psia']:.2f}",
-         f"{FL['S']['100 psig']['pe_psia']:.2f}"],
         ["Exit velocity, V_e (m/s)", f"{float(SW5['S']['Ve']):.1f}", f"{r['Ve']:.1f}", f"{r['Ve']:.1f}"],
     ]
     for T in TIERS:
@@ -338,45 +313,87 @@ def content():
     for T in TIERS:
         thr_rows.append([f"Thrust, {T} (N)", f(float(SW5[T]["thrust_N"]), 2), f(FL[T]["design"]["thrust_N"], 1),
                          f(FL[T]["100 psig"]["thrust_N"], 1)])
-    B.append(("tbl", "Exit conditions, mass flow and thrust from one-dimensional theory",
-              ["Quantity", "5 psig", f"{pd:.1f} psig (design)", "100 psig"], thr_rows, "none"))
+    B.append(("tbl", "Exit conditions, mass flow and thrust from ideal flow theory",
+              ["Supply pressure", "5 psig", f"{pd:.1f} psig (design)", "100 psig"], thr_rows, "auto"))
 
-    rS = CFD["S"]["rans_design_fine"]["exit_M_massavg"]
-    B.append(("h", "Centreline Mach Number"))
-    B.append(("p", f"Fig. 2 plots the computed Mach number along the centreline of the S nozzle at the three supply "
-                   f"pressures of Table II, from a two-dimensional turbulent flow model [4], [5]. At the design pressure "
-                   f"the Mach number passes 1.0 at the throat and reaches an average of {rS:.3f} at the exit, "
-                   f"{abs((rS - 1.7) / 1.7 * 100):.1f} % below the 1-D value because the slow layer of air along the walls narrows the "
-                   f"usable exit area. At 100 psig the flow inside the nozzle is the same, and past the exit the jet "
-                   f"keeps expanding to a peak of M {SRC_MD['S']['plume_peak']:.2f} about 9 mm downstream. At 5 psig the "
-                   f"flow reaches M 1.0 just past the throat and then slows, so the exit is subsonic as the 1-D model "
-                   f"predicts, but the shock is a weak, spread-out compression near the throat instead of a sharp shock wave."))
-    B.append(("fig", "centreline_S.png", "Centreline Mach number of the S nozzle against distance from the throat at "
-                                         "three supply pressures. Dotted vertical lines mark the throat and the exit plane, "
-                                         "and the dashed horizontal line is the 1-D design exit Mach number."))
+    # ------------------------------------------------ II. Background work
+    B.append(("h", "Background Work"))
+    B.append(("h2", "Design"))
+    B.append(("p", f"The department air supply has not been measured, so I designed three sizes that bracket the likely "
+                   f"supply. They have throat areas of {sml(lambda T: DC[T]['A_star_mm2'], 0)} mm² and the same area ratio "
+                   f"and supply pressure, so the Mach number results apply to all three and only the mass flow and thrust "
+                   f"change with size. The S nozzle has a straight 8° widening wall, which is simple to mill and loses "
+                   f"{(1 - LAM['S']) * 100:.1f} % of thrust. M and L use the shortest curved wall that still gives an even, "
+                   f"straight exit flow, found with a standard graphical method for supersonic nozzles [1], [2]. Fig. 1 "
+                   f"compares the three walls."))
+    B.append(("fig", "walls.png", "Upper wall of the air channel for the three nozzle sizes, measured from the throat. "
+                                  "Air enters from the inlet chamber on the left and leaves at the short vertical line "
+                                  "on the right. The channel is a mirror image below y = 0."))
+    B.append(("h2", "CAD and machining plan"))
+    B.append(("p", f"Each size is three parts modeled in Fusion. The flow channel is milled into a 6061-T6 aluminum block, "
+                   f"a {wt_in:.1f} in cast acrylic window covers it, and an aluminum frame clamps the window down with ten "
+                   f"1/4-20 bolts that pass through the frame and the block but never through the acrylic. A nitrile "
+                   f"O-ring cord in a groove around the channel seals the window, and air enters through a "
+                   f"{DC['S']['port']} port. I wrote the CNC programs for the Haas VF-1 in the lab, five setups per size "
+                   f"from facing to tapping. For S the setup sheets estimate about {cyc_min:.0f} min of cutting time."))
+    B.append(("h2", "Flow and stress simulation"))
+    B.append(("p", f"To check the hand calculations I ran a two-dimensional computer airflow simulation that includes wall "
+                   f"friction and turbulence (SU2 [4], [5]). Fig. 2 plots the Mach number it gives along the centreline of "
+                   f"the S nozzle at three supply pressures. At the design pressure the average exit Mach number is "
+                   f"{rS:.3f}, {abs((rS - 1.7) / 1.7 * 100):.1f} % below ideal theory, because a thin slow layer of air "
+                   f"along each wall takes up part of the exit. The mass flow is within {abs(mS):.1f} % of theory. At "
+                   f"100 psig the jet keeps speeding up past the exit to M {SRC_MD['S']['plume_peak']:.2f} about 9 mm "
+                   f"downstream. At 5 psig the shock comes out as a weak, spread-out squeeze near the throat instead of "
+                   f"the sharp wave the ideal theory predicts."))
+    B.append(("fig", "centreline_S.png", "Simulated Mach number along the centreline of the S nozzle at three supply "
+                                         "pressures. Dotted vertical lines mark the throat and the exit, and the dashed "
+                                         "line is the design exit Mach number of 1.70."))
+    B.append(("p", f"I then ran a computer stress model, which splits each part into many small pieces and solves for "
+                   f"the stress in every piece (CalculiX), at 125 psig, the most the shop receiver can deliver. The "
+                   f"window reaches {cS['sigma1_max_MPa']:.1f} MPa, so it has a safety factor of {cS['SF_ult']:.1f} on the "
+                   f"strength of acrylic. The aluminum block has a safety factor of {blk_sf1:.1f} on yield 1 mm below the "
+                   f"surface. The bolts are the problem. At 60 in-lb each bolt pulls with about {bS['Fi_N'] / 1000:.1f} kN, "
+                   f"so the frame presses on the acrylic at {bS['bearing_stress_MPa']:.0f} to "
+                   f"{SRC_MD['S']['bearing_strip']:.0f} MPa, well above the {ACR_LT} MPa that cast acrylic can carry "
+                   f"over a long time [6]."))
 
-    B.append(("h", "Air Supply"))
-    rt = {T: DC[T]["runtime_s"] for T in TIERS}
-    air_rows = [
-        ["Design air demand (scfm)", *[f(FL[T]["design"]["scfm"], 1) for T in TIERS]],
-        ["Run time, 30 gal receiver (s)", *[f"{rt[T]['30 gal']['adiabatic']:.0f} to {rt[T]['30 gal']['isothermal']:.0f}" for T in TIERS]],
-        ["Run time, 60 gal receiver (s)", *[f"{rt[T]['60 gal']['adiabatic']:.0f} to {rt[T]['60 gal']['isothermal']:.0f}" for T in TIERS]],
-    ]
-    B.append(("p", f"Table III gives the air each size needs at the design point. Run times assume a receiver charged to "
-                   f"125 psig that is drawn down to the regulated supply pressure plus a 5 psi regulator drop, with the "
-                   f"short time if the tank air cools as it empties and the long time if it stays at room temperature. The exit temperature of "
-                   f"{r['Te_K']:.1f} K is far below the dew point of shop air, so the air must be dried to a dew point of "
-                   f"−40 °C or lower to keep water from condensing in the jet [6]."))
-    B.append(("tbl", "Air demand and run time at the design point", ["Quantity", "S", "M", "L"], air_rows, "none"))
+    # ------------------------------------------------ III. Conclusions
+    B.append(("h", "Conclusions"))
+    B.append(("bul", [
+        f"All three sizes share one area ratio and one supply pressure, so they share the same Mach number behavior, and "
+        f"only the air demand and thrust grow with size.",
+        f"The airflow simulation lands within {abs((rS - 1.7) / 1.7 * 100):.1f} % of ideal theory on exit Mach number, so "
+        f"the hand calculations are good enough to size the test and the air supply.",
+        f"The S nozzle needs the least air at {FL['S']['design']['scfm']:.1f} scfm and runs {rt['S']['30 gal']['adiabatic']:.0f} "
+        f"to {rt['S']['30 gal']['isothermal']:.0f} s on a 30 gal receiver, or {rt['S']['60 gal']['adiabatic']:.0f} to "
+        f"{rt['S']['60 gal']['isothermal']:.0f} s on 60 gal. Because of that, and its simple straight wall, it should be "
+        f"built first.",
+        f"The exit air is at {r['Te_K']:.1f} K, far below the dew point of shop air, so the supply has to be dried to "
+        f"−40 °C dew point or lower to keep fog out of the jet [7].",
+        "The window easily holds the air pressure, but the bolt clamp over-stresses it, so the clamping has to be fixed "
+        "before any metal is cut.",
+    ]))
 
-    B.append(("h", "Conclusion"))
-    B.append(("p", f"The three nozzles share one exit Mach number of 1.70, one area ratio of {r['A_Astar']:.3f} and one "
-                   f"design supply pressure of {pd:.1f} psig, and the CAD area ratios match the target within 0.03 %. "
-                   f"Design thrust is {sml(lambda T: FL[T]['design']['thrust_N'])} N and grows to "
-                   f"{sml(lambda T: FL[T]['100 psig']['thrust_N'])} N at 100 psig. The S nozzle is the recommended first "
-                   f"build. It has the lowest air demand at {FL['S']['design']['scfm']:.1f} scfm, runs "
-                   f"{rt['S']['30 gal']['adiabatic']:.0f} to {rt['S']['30 gal']['isothermal']:.0f} s on a 30 gal receiver, "
-                   f"and has the simplest straight-walled shape, while M and L show the same Mach number behavior at higher flow."))
+    # ------------------------------------------------ IV. Request
+    B.append(("h", "Request"))
+    B.append(("p", "To move from design to a first test, I am asking for the following."))
+    B.append(("bul", [
+        "Approval to build the S nozzle first. It has the lowest air demand and the simplest wall, so it is the simplest "
+        "way to prove the design before M or L.",
+        f"Materials for S, which are 6061-T6 bar for the block ({st['block']['x']} × {st['block']['y']} × "
+        f"{st['block']['z']} in) and the frame ({st['frame']['x']} × {st['frame']['y']} × {st['frame']['z']} in), "
+        f"{st['window']['z']} in cast acrylic for the window, nitrile O-ring cord, ten 1/4-20 grade 5 bolts, a "
+        f"{DC['S']['port']} fitting, and a polycarbonate shield for the first pressure test.",
+        f"Shop time on the Haas VF-1 for five setups, about {cyc_min:.0f} min of cutting plus setup, and a check that the "
+        "lab has the small end mills (down to 1/8 in), the #7 drill and the 1/4-20 tap the programs call for.",
+        f"Help with the air supply. I need the department supply measured, then access to a receiver charged to 125 psig "
+        f"that can deliver about {FL['S']['design']['scfm']:.0f} scfm at {pd:.1f} psig through a dryer rated to "
+        f"−40 °C dew point. The first run would be a proof test at 87 psig behind the shield.",
+        "Your advice on the window clamp. The two fixes I have are dropping the bolt torque to about 15 in-lb, which keeps "
+        "the O-ring sealed and cuts the pressure on the acrylic to about 7 to 9 MPa, or cutting the window about 0.05 to "
+        "0.1 mm below the pocket depth so the frame lands on aluminum. I would like to settle this with you before I "
+        "post the final programs.",
+    ]))
 
     refs = [
         "J. D. Anderson, _Modern Compressible Flow With Historical Perspective_, 3rd ed. McGraw-Hill, 2003.",
@@ -387,6 +404,8 @@ def content():
         "vol. 32, no. 8, pp. 1598–1605, 1994.",
         "T. D. Economon, F. Palacios, S. R. Copeland, T. W. Lukaczyk, and J. J. Alonso, \"SU2: An open-source suite "
         "for multiphysics simulation and design,\" _AIAA J._, vol. 54, no. 3, pp. 828–846, 2016.",
+        "Interstate Plastics, \"Cast acrylic product information,\" data sheet. [Online]. Available: "
+        "https://www.interstateplastics.com/materialspecs/cast-acrylic-product-info-062718.pdf",
         "P. P. Wegener and L. M. Mack, \"Condensation in supersonic and hypersonic wind tunnels,\" _Adv. Appl. Mech._, "
         "vol. 5, pp. 307–447, 1958.",
     ]
@@ -426,10 +445,12 @@ PRE = """#set document(title: "TITLE", author: "AUTHOR")
   footer: context align(center, text(size: 10pt, counter(page).display("1"))))
 #set text(font: "Times New Roman", size: 11pt, fill: black, lang: "en")
 #set par(justify: true, leading: 0.6em, spacing: 0.75em)
-#set heading(numbering: "I.")
+#set heading(numbering: (..n) => if n.pos().len() == 1 { numbering("I.", ..n) } else { numbering("A.", n.pos().last()) })
 #show heading.where(level: 1): it => block(above: 1.15em, below: 0.7em, width: 100%,
   align(center, text(size: 11pt, weight: "regular", tracking: 0.04em,
-    [#if it.numbering != none [#counter(heading).display("I.") #h(0.35em)]#upper(it.body)])))
+    [#if it.numbering != none [#counter(heading).display() #h(0.35em)]#upper(it.body)])))
+#show heading.where(level: 2): it => block(above: 0.9em, below: 0.6em,
+  text(size: 11pt, weight: "regular", style: "italic", [#counter(heading).display() #h(0.3em)#it.body]))
 #set list(indent: 0.6em, body-indent: 0.5em, spacing: 0.6em, marker: [•])
 #set math.equation(numbering: "(1)")
 #show math.equation: set text(size: 11pt)
@@ -458,14 +479,16 @@ def typ_table(i, cap, header, rows, place="auto"):
 
 def render_typ(abstract, index, B, refs):
     s = PRE.replace("TITLE", TITLE).replace("AUTHOR", AUTHOR)
-    s += (f"#align(center)[#text(size: 20pt)[Design of a Mach 1.7 Supersonic Air Nozzle in Three Sizes]\n"
+    s += (f"#align(center)[#text(size: 18pt)[Proposal to Build and Test a Mach 1.7 Supersonic Air Nozzle]\n"
           f"#v(0.9em)\n#text(size: 12pt)[{AUTHOR}]\n#v(0.15em)\n"
-          f"#text(size: 10.5pt, style: \"italic\")[Independent Design Project, December 2026]]\n#v(1.2em)\n")
+          f"#text(size: 10.5pt, style: \"italic\")[Independent Design Project Proposal, December 2026]]\n#v(1.2em)\n")
     s += (f"#par(justify: true)[#text(weight: \"bold\", style: \"italic\")[Abstract] #h(0.5em) {typ_inline(abstract)}]\n"
           f"#par(justify: true)[#text(weight: \"bold\", style: \"italic\")[Index Terms] #h(0.5em) {typ_inline(index)}]\n")
     for kind, *a in B:
         if kind == "h":
             s += f"\n= {a[0]}\n"
+        elif kind == "h2":
+            s += f"\n== {a[0]}\n"
         elif kind == "p":
             s += f"\n#h(1em){typ_inline(a[0])}\n"
         elif kind == "eq":
@@ -491,14 +514,16 @@ def md_tbl(header, rows):
 
 
 def render_md(abstract, index, B, refs):
-    md = (f"# Design of a Mach 1.7 Supersonic Air Nozzle in Three Sizes\n\n{AUTHOR}\n\n"
-          f"Independent Design Project, December 2026\n\n"
+    md = (f"# Proposal to Build and Test a Mach 1.7 Supersonic Air Nozzle\n\n{AUTHOR}\n\n"
+          f"Independent Design Project Proposal, December 2026\n\n"
           f"Abstract. {md_inline(abstract)}\n\nIndex Terms. {index}\n\n")
-    sec = 0; tno = 0; fno = 0; eno = 0
+    sec = 0; sub = 0; tno = 0; fno = 0; eno = 0
     roman = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"]
     for kind, *a in B:
         if kind == "h":
-            md += f"## {roman[sec]}. {a[0]}\n\n"; sec += 1
+            md += f"## {roman[sec]}. {a[0]}\n\n"; sec += 1; sub = 0
+        elif kind == "h2":
+            md += f"### {'ABCDEFGH'[sub]}. {a[0]}\n\n"; sub += 1
         elif kind == "p":
             md += md_inline(a[0]) + "\n\n"
         elif kind == "eq":
