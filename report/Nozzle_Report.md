@@ -1,174 +1,126 @@
-# Mach 1.7 Planar C-D Nozzle
-Brewster Smyers, 2026-12-20
+# Design of a Mach 1.7 Planar Converging-Diverging Air Nozzle in Three Sizes
 
-## NZ-S v1.0 Small design
-Sources fusion/exports/S_base, sim/RESULTS_S6.md, cam/S
+Brewster Smyers
 
-![dims](fig/dims_S.png)
+Independent Design Project, December 2026
 
-### Test summary
-| p0 | Regime | What the CFD shows | Exit M RANS vs 1-D | mdot vs 1-D |
-|---|---|---|---|---|
-| 5 psig | shock in nozzle | 1-D shock 3.22 mm past throat. RANS centreline reaches M 1.00 0.4 mm past the throat then decelerates, no crisp shock | 0.638 vs 0.562 | -1.8% |
-| 57.8 psig | design, matched | no shock in nozzle. Euler exit M 1.6974 (-0.15%) | 1.681 vs 1.700 | -0.76% |
-| 100 psig | under-expanded | shock cells in the jet, plume peak M 2.69 at 9 mm past the exit | 1.683 vs 1.700 | -0.80% |
+Abstract. This report gives the design of a planar converging-diverging nozzle that accelerates dry compressed air to Mach 1.7. Three sizes, called S, M and L, share one exit-to-throat area ratio of 1.338 and one design supply pressure of 57.8 psig, and they differ only in throat area (24 / 40 / 63 mm²). One-dimensional isentropic theory gives an exit velocity of 464.3 m/s for all three and a design thrust of 13.1 / 21.9 / 34.5 N from the smallest size to the largest. The S nozzle needs 49.9 scfm, which a shop compressor with a 30 gal receiver can hold for about 16 to 20 s, so it is the recommended first build.
 
-| Part and load | Stress MPa | Allowable MPa | SF |
+Index Terms. Compressible flow, converging-diverging nozzle, Mach number, isentropic flow, normal shock, thrust.
+
+## I. Introduction
+
+The goal of this project is a Mach 1.7 planar converging-diverging (C-D) nozzle that runs on compressed air. The nozzle is milled from 6061-T6 aluminum and closed with a cast acrylic window so the flow can be seen, and the test plan compares measured wall pressures with one-dimensional isentropic and normal-shock theory [1] across every flow regime.
+
+The department air supply has not been measured yet, so three sizes bracket the likely supplies. All three have the same area ratio and run at the same supply pressure, which means every Mach number and pressure ratio in this report applies to all three. Only the mass flow and the thrust scale with the throat area.
+
+## II. Nozzle Geometry
+
+Table I lists the main dimensions, which come from the CAD models. The S nozzle uses a straight 8° wedge in the diverging section, which is simple to mill and loses 0.3 % of thrust through flow angularity (divergence factor λ = 0.997). M and L use a minimum-length wall from the method of characteristics (MOC) [1], [2], which gives a uniform, parallel exit flow. Each throat has a start arc of radius 2ht, and the plenum is seven throat widths wide, which keeps the plenum Mach number at 0.083. Fig. 1 compares the three wall shapes.
+
+![Fig. 1](fig/walls.png)
+
+Fig. 1. Upper wall of the flow channel for the three nozzles, measured from the throat. The plenum is on the left and the exit plane is the short vertical line on the right. Each channel is symmetric about y = 0.
+
+Table I. Nozzle dimensions
+
+| Quantity | S | M | L |
 |---|---|---|---|
-| Acrylic 1/2 in, gas 125 psig | 4.38 | 69 ult. | 15.8 |
-| Acrylic 1/2 in, gas 250 psig | 8.75 | 69 ult. | 7.9 |
-| Acrylic, bolt clamp 60 in-lb, under frame strip | 36 | 10.3 long-term | 0.29 |
-| Acrylic, bolt clamp 60 in-lb, land | 26.5 | 10.3 long-term | 0.39 |
-| PC 1/2 in, gas 125 psig (Roark) | 5.79 | 62 yield | 10.7 |
-| 6061 block, 125 psig | 93.8 | 240 yield | 2.6 |
-| 6061 block, 250 psig | 86.5 | 240 yield | 2.8 |
+| Throat width, ht (mm) | 4.0 | 5.0 | 7.0 |
+| Channel depth, d (mm) | 6.0 | 8.0 | 9.0 |
+| Throat area, A* (mm²) | 24 | 40 | 63 |
+| Exit width (mm) | 5.35 | 6.69 | 9.36 |
+| Exit area, Ae (mm²) | 32.1 | 53.5 | 84.3 |
+| Ae / A*, CAD (design 1.3376) | 1.3373 | 1.3376 | 1.3375 |
+| Diverging length (mm) | 5.36 | 7.99 | 11.19 |
+| Diverging wall | 8° wedge | MOC | MOC |
+| Divergence factor, λ | 0.997 | 1.000 | 1.000 |
+| Supply port | 1/4 NPT | 3/8 NPT | 1/2 NPT |
 
-### Relevant math
-- $A_e/A^* = 1.338$ from the area-Mach relation at $M_e = 1.7$, CAD measured 1.3373 (-0.026%)
-- $A^* = h_t d = 4 times 6 = 24$ mm², exit 5.35 x 6 mm
-- $p_0/p_e = 4.936$, so $p_0 = 4.936 times 14.696 = 72.54$ psia = 57.84 psig
-- $T_e = T_0/1.578 = 185.7$ K, $V_e = 464.3$ m/s
-- $mdot = 0.0404 p_0 A^*/sqrt(T_0) = 28.3$ g/s = 49.9 scfm at design, 96.0 scfm at 125 psig
-- $F = mdot V_e + (p_e - p_a) A_e = 13.1$ N at design, 22.6 N at 100 psig
-- $sigma = beta q b^2/t^2 = 0.75 times 0.862 times 38^2/12.70^2 = 5.79$ MPa (125 psig, Roark), FEA 4.38 MPa, ratio 0.756
-- Bolt load $F_p/10 = 256$ N vs proof 12.0 kN, SF 47
+## III. Mach Number
 
-### Conclusion
-- Buildable once OPEN_ISSUES #9 is fixed. CAM posted for 5 setups (cam/S/*.nc), 1 h 34 min estimated cycle time
-- Cover is cast acrylic 1/2 in for schlieren optics. PC 1/2 in is the impact-tolerant backup (Roark SF 10.7)
-- Air supply is dry air at 57.8 psig and 49.9 scfm, desiccant dryer at -40 C dew point or better, 3/8 in hose
-- Run time from a 125 psig receiver, 30 gal receiver gives 16 to 20 s, any shop compressor works
-- Main risk is bolt preload through the acrylic (36 MPa under the frame strip, 26.5 MPa on the land vs 10.3 MPa guide). Also highest clamp bearing of the three, worst case for OPEN_ISSUES #9
-- RANS exit Mach is 1.681, 1.1% low from boundary-layer blockage, the 3-D part will read a little lower
-- Next step is the exact-fit window sitting 0.05 to 0.1 mm below the pocket depth so the frame lands on aluminum, then rerun block FEA
+The exit Mach number sets the area ratio and the supply pressure. Equations (1) to (3) are the isentropic relations for a calorically perfect gas [1].
 
-## NZ-M v1.0 Medium design
-Sources fusion/exports/M_base, sim/RESULTS_S7.md, cam/M
+    M = V / a, a = sqrt(γ R T)    (1)
 
-![dims](fig/dims_M.png)
+    A/A* = (1/M) [ (2/(γ+1)) (1 + (γ−1)/2 M²) ]^((γ+1)/(2(γ−1)))    (2)
 
-### Test summary
-| p0 | Regime | What the CFD shows | Exit M RANS vs 1-D | mdot vs 1-D |
-|---|---|---|---|---|
-| 5 psig | shock in nozzle | 1-D shock 3.02 mm past throat. RANS centreline peaks at M 0.945 at the throat, no shock on the axis | 0.634 vs 0.562 | -1.2% |
-| 57.8 psig | design, matched | no shock in nozzle. Euler exit M 1.6872 (-0.75%) | 1.680 vs 1.700 | -0.72% |
-| 100 psig | under-expanded | shock cells in the jet, plume peak M 2.43 at 10.3 mm past the exit, approximate | 1.683 vs 1.700 | -0.70% |
+    T0/T = 1 + (γ−1)/2 M², p0/p = (T0/T)^(γ/(γ−1))    (3)
 
-| Part and load | Stress MPa | Allowable MPa | SF |
+- Variables. M is the Mach number, V the local flow speed, a the speed of sound, γ = 1.4 the ratio of specific heats of air, R = 287 J/(kg K) the gas constant, T the static temperature, A the channel area at a station, A* the throat area where M = 1, and T0 and p0 the stagnation temperature and pressure in the plenum, with T0 = 293 K.
+- Area ratio. Equation (2) with Me = 1.70 gives Ae/A* = 1.338. The CAD exit areas give 1.3373 / 1.3376 / 1.3375 for S / M / L, within 0.03 % of the target.
+- Pressure and temperature ratios. Equation (3) at Me = 1.70 gives T0/Te = 1.578 and p0/pe = 4.936.
+- Design supply pressure. The exit is matched when pe equals ambient, 14.696 psia, so p0 = 4.936 × 14.696 = 72.54 psia, or 57.84 psig.
+- Exit velocity. Te = 293 / 1.578 = 185.7 K, so ae = 273.1 m/s and Ve = Me ae = 464.3 m/s. These exit values are the same for all three sizes.
+- Below 2.75 psig the throat is not choked and the flow is subsonic everywhere.
+- From 2.75 to 7.94 psig the flow goes supersonic past the throat and a normal shock stands in the diverging section. At 5 psig the shock sits 3.22 / 3.02 / 4.23 mm past the throat for S / M / L, and the exit Mach number drops to 0.562.
+- From 7.94 to 57.84 psig the exit Mach number is 1.70 and the jet is over-expanded, with oblique shocks outside the exit. Below about 14.3 psig the Summerfield criterion predicts that the boundary layer separates inside the nozzle [3].
+- Above 57.84 psig the exit Mach number stays at 1.70 and the jet is under-expanded, so it keeps expanding through expansion fans past the exit. At 100 psig the exit pressure is 23.24 psia.
+
+## IV. Mass Flow and Thrust
+
+Once the throat is choked, the mass flow depends only on the supply conditions and the throat area, and the thrust follows from a momentum balance on the nozzle [1].
+
+    ṁ = C p0 A* / sqrt(T0), C = sqrt(γ/R) (2/(γ+1))^((γ+1)/(2(γ−1)))    (4)
+
+    F = λ ṁ Ve + (pe − pa) Ae    (5)
+
+- Variables. ṁ is the mass flow, C = 0.0404 s K^½/m for air, F the thrust, λ the divergence factor from Table I, Ve the exit velocity, pe the exit static pressure, pa the ambient pressure (14.696 psia) and Ae = 1.338 A* the exit area.
+- The first term of (5) is the momentum thrust and the second is the pressure thrust, which adds to the total when the jet is under-expanded and takes away from it when the jet is over-expanded.
+- At the design point pe = pa, so the pressure term is zero and F = λ ṁ Ve. For S this is 0.997 × 0.0283 kg/s × 464.3 m/s = 13.1 N.
+- At 100 psig the mass flow rises in proportion to p0. Me and Ve do not change. The exit pressure is 8.54 psi above ambient, which adds 1.89 / 3.15 / 4.96 N of pressure thrust for S / M / L.
+- At 5 psig the shock leaves a subsonic exit at Me = 0.562 with pe = pa and Ve = 187.2 m/s, so F = ṁ Ve and the thrust is small.
+
+Table II. Exit conditions, mass flow and thrust from one-dimensional theory
+
+| Quantity | 5 psig | 57.8 psig (design) | 100 psig |
 |---|---|---|---|
-| Acrylic 1/2 in, gas 125 psig | 5.86 | 69 ult. | 11.8 |
-| Acrylic 1/2 in, gas 250 psig | 11.72 | 69 ult. | 5.9 |
-| Acrylic, bolt clamp 60 in-lb, land | 20.8 | 10.3 long-term | 0.50 |
-| PC 1/2 in, gas 125 psig (Roark) | 8.12 | 62 yield | 7.7 |
-| 6061 block, 125 psig | 95.1 | 240 yield | 2.5 |
-| 6061 block, 250 psig | 83.3 | 240 yield | 2.9 |
+| Supply pressure, p0 (psig) | 5 | 57.8 | 100 |
+| Exit Mach number, Me | 0.562 | 1.700 | 1.700 |
+| Exit pressure, pe (psia) | 14.70 | 14.70 | 23.24 |
+| Exit velocity, Ve (m/s) | 187.2 | 464.3 | 464.3 |
+| Mass flow, S (g/s) | 7.7 | 28.3 | 44.8 |
+| Mass flow, M (g/s) | 12.8 | 47.2 | 74.7 |
+| Mass flow, L (g/s) | 20.2 | 74.4 | 117.6 |
+| Thrust, S (N) | 1.44 | 13.1 | 22.6 |
+| Thrust, M (N) | 2.40 | 21.9 | 37.8 |
+| Thrust, L (N) | 3.78 | 34.5 | 59.6 |
 
-### Relevant math
-- $A_e/A^* = 1.338$ from the area-Mach relation at $M_e = 1.7$, CAD measured 1.3376 (-0.004%)
-- $A^* = h_t d = 5 times 8 = 40$ mm², exit 6.69 x 8 mm
-- $p_0/p_e = 4.936$, so $p_0 = 4.936 times 14.696 = 72.54$ psia = 57.84 psig
-- $T_e = T_0/1.578 = 185.7$ K, $V_e = 464.3$ m/s
-- $mdot = 0.0404 p_0 A^*/sqrt(T_0) = 47.2$ g/s = 83.1 scfm at design, 160.1 scfm at 125 psig
-- $F = mdot V_e + (p_e - p_a) A_e = 21.9$ N at design, 37.8 N at 100 psig
-- $sigma = beta q b^2/t^2 = 0.75 times 0.862 times 45^2/12.70^2 = 8.12$ MPa (125 psig, Roark), FEA 5.86 MPa, ratio 0.722
-- Bolt load $F_p/10 = 355$ N vs proof 12.0 kN, SF 34
+## V. Centreline Mach Number
 
-### Conclusion
-- Buildable once OPEN_ISSUES #9 is fixed. CAM posted for 5 setups (cam/M/*.nc), 1 h 56 min estimated cycle time
-- Cover is cast acrylic 1/2 in for schlieren optics. PC 1/2 in is the impact-tolerant backup (Roark SF 7.7)
-- Air supply is dry air at 57.8 psig and 83.1 scfm, desiccant dryer at -40 C dew point or better, 1/2 in hose
-- Run time from a 125 psig receiver, 60 gal receiver gives 19 to 25 s, 30 gal only 9 to 12 s
-- Main risk is bolt preload through the acrylic (20.8 MPa on the land vs 10.3 MPa guide). Also 250 psig window stress 11.7 MPa is above the 10.3 MPa guide (OPEN_ISSUES #13), keep proof holds short
-- RANS exit Mach is 1.680, 1.2% low from boundary-layer blockage, the 3-D part will read a little lower
-- Next step is the exact-fit window sitting 0.05 to 0.1 mm below the pocket depth so the frame lands on aluminum, then rerun block FEA
+Fig. 2 plots the computed Mach number along the centreline of the S nozzle at the three supply pressures of Table II, from a two-dimensional turbulent flow model [4], [5]. At the design pressure the Mach number passes 1.0 at the throat and reaches a mass-averaged 1.681 at the exit, 1.1 % below the 1-D value because the wall boundary layer narrows the effective exit area. At 100 psig the flow inside the nozzle is the same, and past the exit the jet keeps expanding to a peak of M 2.69 about 9 mm downstream. At 5 psig the flow reaches M 1.0 just past the throat and then slows, so the exit is subsonic as the 1-D model predicts, but the shock is a weak, spread-out compression near the throat instead of a sharp normal shock.
 
-## NZ-L v1.0 Large design
-Sources fusion/exports/L_base, sim/RESULTS_S8.md, cam/L
+![Fig. 2](fig/centreline_S.png)
 
-![dims](fig/dims_L.png)
+Fig. 2. Centreline Mach number of the S nozzle against distance from the throat at three supply pressures. Dotted vertical lines mark the throat and the exit plane, and the dashed horizontal line is the 1-D design exit Mach number.
 
-### Test summary
-| p0 | Regime | What the CFD shows | Exit M RANS vs 1-D | mdot vs 1-D |
-|---|---|---|---|---|
-| 5 psig | shock in nozzle | 1-D shock 4.23 mm past throat. RANS centreline peaks at M 0.942 at the throat, no shock on the axis | 0.634 vs 0.562 | -1.4% |
-| 57.8 psig | design, matched | no shock in nozzle. Euler exit M 1.6865 (-0.80%) | 1.681 vs 1.700 | -0.69% |
-| 100 psig | under-expanded | shock cells in the jet, plume peak M 2.41 at 14.4 mm past the exit, approximate | 1.684 vs 1.700 | -0.72% |
+## VI. Air Supply
 
-| Part and load | Stress MPa | Allowable MPa | SF |
+Table III gives the air each size needs at the design point. Run times assume a receiver charged to 125 psig that is drawn down to the regulated supply pressure plus a 5 psi regulator drop, with the short time for adiabatic blowdown and the long time for isothermal blowdown. The exit temperature of 185.7 K is far below the dew point of shop air, so the air must be dried to a dew point of −40 °C or lower to keep water from condensing in the jet [6].
+
+Table III. Air demand and run time at the design point
+
+| Quantity | S | M | L |
 |---|---|---|---|
-| Acrylic 3/4 in, gas 125 psig | 5.14 | 69 ult. | 13.4 |
-| Acrylic 3/4 in, gas 250 psig | 10.28 | 69 ult. | 6.7 |
-| Acrylic, bolt clamp 60 in-lb, land | 13.4 | 10.3 long-term | 0.77 |
-| PC 3/4 in, gas 125 psig (Roark) | 6.20 | 62 yield | 10.0 |
-| 6061 block, 125 psig | 87.0 | 240 yield | 2.8 |
-| 6061 block, 250 psig | 71.8 | 240 yield | 3.3 |
+| Design air demand (scfm) | 49.9 | 83.1 | 130.9 |
+| Run time, 30 gal receiver (s) | 16 to 20 | 9 to 12 | 6 to 8 |
+| Run time, 60 gal receiver (s) | 32 to 41 | 19 to 25 | 12 to 16 |
 
-### Relevant math
-- $A_e/A^* = 1.338$ from the area-Mach relation at $M_e = 1.7$, CAD measured 1.3375 (-0.005%)
-- $A^* = h_t d = 7 times 9 = 63$ mm², exit 9.36 x 9 mm
-- $p_0/p_e = 4.936$, so $p_0 = 4.936 times 14.696 = 72.54$ psia = 57.84 psig
-- $T_e = T_0/1.578 = 185.7$ K, $V_e = 464.3$ m/s
-- $mdot = 0.0404 p_0 A^*/sqrt(T_0) = 74.4$ g/s = 130.9 scfm at design, 252.1 scfm at 125 psig
-- $F = mdot V_e + (p_e - p_a) A_e = 34.5$ N at design, 59.6 N at 100 psig
-- $sigma = beta q b^2/t^2 = 0.75 times 0.862 times 59^2/19.05^2 = 6.20$ MPa (125 psig, Roark), FEA 5.14 MPa, ratio 0.829
-- Bolt load $F_p/10 = 591$ N vs proof 12.0 kN, SF 20
+## VII. Conclusion
 
-### Conclusion
-- Buildable once OPEN_ISSUES #9 is fixed. CAM posted for 5 setups (cam/L/*.nc), 2 h 54 min estimated cycle time
-- Cover is cast acrylic 3/4 in for schlieren optics. PC 3/4 in is the impact-tolerant backup (Roark SF 10.0)
-- Air supply is dry air at 57.8 psig and 130.9 scfm, desiccant dryer at -40 C dew point or better, 1/2 in hose
-- Run time from a 125 psig receiver, 60 gal receiver gives only 12 to 16 s, lab supply preferred
-- Main risk is bolt preload through the acrylic (13.4 MPa on the land vs 10.3 MPa guide). Also 250 psig window stress 10.28 MPa sits at the 10.3 MPa guide, no margin at 2x max
-- RANS exit Mach is 1.681, 1.1% low from boundary-layer blockage, the 3-D part will read a little lower
-- Next step is the exact-fit window sitting 0.05 to 0.1 mm below the pocket depth so the frame lands on aluminum, then rerun block FEA
+The three nozzles share one exit Mach number of 1.70, one area ratio of 1.338 and one design supply pressure of 57.8 psig, and the CAD area ratios match the target within 0.03 %. Design thrust is 13.1 / 21.9 / 34.5 N and grows to 22.6 / 37.8 / 59.6 N at 100 psig. The S nozzle is the recommended first build. It has the lowest air demand at 49.9 scfm, runs 16 to 20 s on a 30 gal receiver, and has the simplest wedge contour, while M and L show the same Mach number behavior at higher flow.
 
-## Design process
-### Goal
-- Mach 1.7 planar C-D nozzle on compressed air, milled in 6061 with an acrylic window
-- Compare measured flow to 1-D isentropic and normal-shock theory across every regime
-### Why three designs
-- Department air supply is unknown (ASSUMPTIONS A1), so three sizes bracket the likely supplies
-- S at 49.9 scfm fits a shop compressor with a 30 gal tank, M at 83.1 scfm needs a 60 gal receiver, L at 130.9 scfm needs a lab supply
-- All three run at the same 57.8 psig design supply from a 125 psig receiver
-- Throat area is the only scaling parameter, everything else follows from it
-### Base equations
-- Area-Mach $A/A^* = 1/M [2/(gamma+1) (1 + (gamma-1)/2 M^2)]^((gamma+1)/(2(gamma-1)))$ [T1]
-- Isentropic $T_0/T = 1 + (gamma-1)/2 M^2$, $p_0/p = (T_0/T)^(gamma/(gamma-1))$ [T1]
-- Choked flow $mdot = p_0 A^*/sqrt(T_0) dot sqrt(gamma/R) (2/(gamma+1))^((gamma+1)/(2(gamma-1))) = 0.0404 p_0 A^*/sqrt(T_0)$ [T1]
-- Normal shock $p_2/p_1 = 1 + (2 gamma)/(gamma+1) (M_1^2 - 1)$, $M_2^2 = (1 + (gamma-1)/2 M_1^2)/(gamma M_1^2 - (gamma-1)/2)$ [T1]
-- Thrust $F = mdot V_e + (p_e - p_a) A_e$ [T1]
-- Plate stress $sigma = beta q b^2/t^2$, $beta = 0.75$ long plate, simply supported [T4, Table 11.4]
-### Assumed values
-| Item | Value | Status |
-|---|---|---|
-| gamma, R, T0 | 1.4, 287 J/kg K, 293 K | assumed (A8) |
-| Ambient | 14.696 psia | confirmed (A6) |
-| Design Mach, supply | 1.70, 57.84 psig, receiver 125 psig max | assumed |
-| Cast acrylic | 69 MPa ult., 10.3 MPa long-term [R4] | assumed |
-| Polycarbonate | 62 MPa tensile yield [R2] | assumed |
-| 6061-T6 | 240 MPa yield, 290 MPa UTS [R5] | assumed |
-| Haas VF-1 (2003) | 7,500 rpm cap, PDL tools | confirmed (A2) |
-| Smallest end mill | 1/8 in flat, 3/8 in flute | assumed (A2) |
-### Expected answers (S / M / L)
-| Quantity | Hand calc | Also | Simulation |
-|---|---|---|---|
-| A/A* | 1.338 | 1.3373 / 1.3376 / 1.3375 CAD | 1.681 / 1.680 / 1.681 RANS exit M |
-| Design supply | 57.84 psig |  | CFD run at 57.84 psig |
-| Shock at exit | 7.94 psig | first critical 2.75 psig | 5 psig RANS shows smeared compression |
-| Mass flow, g/s and scfm | 28.3 / 47.2 / 74.4 g/s | 49.9 / 83.1 / 130.9 scfm | RANS -0.76% / -0.72% / -0.69% |
-| Exit temperature | 185.7 K | dry air required | condensation 2.8% heat if saturated |
-| Cover SF, 125 psig | Roark 11.9 / 8.5 / 11.1 |  | FEA 15.8 / 11.8 / 13.4 |
-### How it was checked
-- Hand calcs in design/design_calc.py, then the 1-D harness in sim/app (13 node tests pass)
-- 2-D Euler and RANS SST in SU2 8.6, coarse and fine meshes agree within 0.02% on exit Mach
-- CalculiX FEA of window and block, Roark plate check. Fusion FEA dropped at Brewster's request (OPEN_ISSUES #12)
-- Independent reviewer agent at every stage S1 to S8, all PASS (REVIEWS.md)
-### Recommendation
-- Build S first. Lowest air demand (49.9 scfm), runs 16 to 20 s on a 30 gal tank, simplest wedge contour, cheapest stock
-- Same physics as M and L. RANS exit Mach within 0.001 across all three sizes
-### What is needed to build S
-- Air. Dry air (dew point -40 C or lower) regulated to 58 psig at 50 scfm or more for 20 s, 30 gal receiver or bigger at 125 psig, all parts rated 250 psi with a relief valve at 125 psig or lower
-- Shop. About 1 h 34 min of PDL Haas VF-1 time for the S part set (CAM estimate) plus setup, 6061-T6 stock 3.625 x 3.513 x 1.05 in (block) and 3.625 x 3.513 x 0.79 in (frame), 1/2 in cast acrylic 3.02 x 2.31 in, ten 1/4-20 bolts, .103 in nitrile cord
-- Safety review. Proof test at 87 psig behind a polycarbonate shield, hearing protection for 114 to 124 dB at 1 m, quick-acting ball valve within reach
-- Later. Borrowed pressure transducers and a data logger for the 5 floor tap stations (plenum, converging, throat, diverging, exit)
-- Faculty guidance on the window fit for OPEN_ISSUES #9 and on access to a schlieren setup
+## References
+
+[1] J. D. Anderson, Modern Compressible Flow With Historical Perspective, 3rd ed. McGraw-Hill, 2003.
+
+[2] B. M. Argrow and G. Emanuel, "Comparison of minimum length nozzles," J. Fluids Eng., vol. 110, no. 3, pp. 283–288, 1988.
+
+[3] A. Hadjadj and M. Onofri, "Nozzle flow separation," Shock Waves, vol. 19, no. 3, pp. 163–169, 2009.
+
+[4] F. R. Menter, "Two-equation eddy-viscosity turbulence models for engineering applications," AIAA J., vol. 32, no. 8, pp. 1598–1605, 1994.
+
+[5] T. D. Economon, F. Palacios, S. R. Copeland, T. W. Lukaczyk, and J. J. Alonso, "SU2: An open-source suite for multiphysics simulation and design," AIAA J., vol. 54, no. 3, pp. 828–846, 2016.
+
+[6] P. P. Wegener and L. M. Mack, "Condensation in supersonic and hypersonic wind tunnels," Adv. Appl. Mech., vol. 5, pp. 307–447, 1958.
+

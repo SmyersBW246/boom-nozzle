@@ -1,4 +1,4 @@
-"""S9 report builder: report/Nozzle_Report.pdf (4 pages) and Nozzle_Report.md.
+"""Report builder: report/Nozzle_Report.pdf (single-column IEEE style, black and white) and Nozzle_Report.md.
 
 Run with tools/venv-cfd/Scripts/python.exe report/build_report.py from the project root
 (or anywhere, paths are resolved from this file). Needs matplotlib and the typst CLI.
@@ -6,7 +6,7 @@ Run with tools/venv-cfd/Scripts/python.exe report/build_report.py from the proje
 Every number comes from a project file. JSON values are read here. Values that exist
 only in markdown result files are typed in once in SRC_MD below with the file named.
 """
-import json, math, shutil, subprocess, csv, glob, os
+import json, math, re, shutil, subprocess, csv, glob, os
 from pathlib import Path
 
 import matplotlib
@@ -126,429 +126,398 @@ def wall(T):
     return pts
 
 
-# ---------------------------------------------------------------- figures
-INK = "#1d2733"; BLUE = "#2f6fb3"; GREY = "#8a96a3"; AL = "#d9dee4"; ACR = "#cfe8f3"; FR = "#b9c2cc"
-plt.rcParams.update({"font.family": "Calibri", "font.size": 8, "axes.edgecolor": INK, "axes.labelcolor": INK,
-                     "xtick.color": INK, "ytick.color": INK, "savefig.dpi": 300})
+# ---------------------------------------------------------------- figures (black and white)
+plt.rcParams.update({"font.family": "Times New Roman", "mathtext.fontset": "stix", "font.size": 11,
+                     "axes.edgecolor": "black", "axes.labelcolor": "black", "xtick.color": "black",
+                     "ytick.color": "black", "axes.linewidth": 0.8, "savefig.dpi": 300,
+                     "legend.edgecolor": "black", "legend.fancybox": False})
+LS = {"S": ("-", 1.5), "M": ("--", 1.5), "L": ("-.", 1.5)}
 
 
-def dim(ax, p1, p2, txt, off=(0, 0), ext=True, tpos=0.5, rot=None, fs=7.2, tofs=(0, 0), ha="center", va="center"):
-    (x1, y1), (x2, y2) = p1, p2
-    ox, oy = off
-    a1, a2 = (x1 + ox, y1 + oy), (x2 + ox, y2 + oy)
-    if ext and (ox or oy):
-        for (x, y), (ex, ey) in ((p1, a1), (p2, a2)):
-            ax.plot([x, ex + 0.08 * ox], [y, ey + 0.08 * oy], color=GREY, lw=0.5)
-    ax.annotate("", xy=a1, xytext=a2, arrowprops=dict(arrowstyle="<|-|>", color=INK, lw=0.6,
-                                                         shrinkA=0, shrinkB=0, mutation_scale=5))
-    tx = a1[0] + (a2[0] - a1[0]) * tpos + tofs[0]
-    ty = a1[1] + (a2[1] - a1[1]) * tpos + tofs[1]
-    if rot is None:
-        rot = 90 if abs(x2 - x1) < 1e-9 else 0
-    ax.text(tx, ty, txt, rotation=rot, ha=ha, va=va, fontsize=fs, color=INK,
-            bbox=dict(fc="white", ec="none", pad=0.4))
-
-
-def fig_dims(T):
-    g = G[T]; w = wall(T)
-    fig = plt.figure(figsize=(7.5, 2.75))
-    axP = fig.add_axes([0.0, 0.02, 0.47, 0.88])
-    axZ = fig.add_axes([0.475, 0.08, 0.20, 0.80])
-    axS = fig.add_axes([0.69, 0.02, 0.31, 0.88])
-
-    # --- plan view
-    ax = axP
-    bx, by, wx, wy = g["bx"], g["by"], g["wx"], g["wy"]
-    ax.add_patch(Rectangle((bx[0], by[0]), bx[1] - bx[0], by[1] - by[0], fc=AL, ec=INK, lw=0.8))
-    ax.add_patch(Rectangle((wx[0], wy[0]), wx[1] - wx[0], wy[1] - wy[0], fc="none", ec=BLUE, lw=0.8, ls="--"))
-    gi, gw_ = g["gin"], g["gw"]
-    gx0 = g["x0"] - 5.0
-    for r, ls in ((gi, "-"), (gi + gw_, "-")):
-        ax.plot([g["xe"], gx0 - (r - gi), gx0 - (r - gi), g["xe"]], [r, r, -r, -r], color=GREY, lw=0.5, ls=ls)
-    up = w; lo = [(x, -y) for x, y in w[::-1]]
-    ax.add_patch(Polygon(up + lo, closed=True, fc="white", ec=INK, lw=0.8))
-    for bxy in g["bolts"]:
-        ax.add_patch(Circle(bxy, 3.175, fc="white", ec=INK, lw=0.6))
-    ax.set_aspect("equal"); ax.axis("off")
-    pad = 15
-    ax.set_xlim(bx[0] - pad, bx[1] + 10); ax.set_ylim(by[0] - 16, by[1] + 6)
-    dim(ax, (bx[0], by[0]), (bx[1], by[0]), f"block {bx[1]-bx[0]:.1f}", off=(0, -7))
-    dim(ax, (bx[0], by[0]), (bx[0], by[1]), f"block {by[1]-by[0]:.1f}", off=(-7, 0))
-    dim(ax, (g["x0"], -g["wp"] / 2), (g["x0"], g["wp"] / 2), f"plenum {g['wp']:.1f}", off=(0, 0), ext=False,
-        tofs=(4.5, 0))
-    dim(ax, (g["x0"], g["wp"] / 2), (g["xc1"], g["wp"] / 2), f"{g['lp']:.1f}", off=(0, 0), ext=False,
-        tofs=(0, -3.2), va="center")
-    dim(ax, (g["xc1"], -g["wp"] / 2), (0, -g["wp"] / 2), f"conv {g['Lconv']:.2f}", off=(0, 0), ext=False,
-        tofs=(0, 3.2))
-    dim(ax, (wx[0], wy[1]), (wx[1], wy[1]), f"window {wx[1]-wx[0]:.2f} x {wy[1]-wy[0]:.2f}", off=(0, -3.5),
-        ext=False, tofs=(0, -2.6))
-    ax.text(bx[1] + 1.5, 0, "exit", fontsize=7, va="center", color=INK)
-    ax.text(bx[0] - pad + 1, by[1] + 4, f"PLAN  {VER[T]}  (fusion/exports/{T}_base)  mm",
-            fontsize=7.5, weight="bold", color=INK, va="center")
-    ax.text(bx[0], by[0] - 13, f"10x 1/4-20  O-ring {g['squeeze']:.1f}% squeeze", fontsize=6.3, color=GREY)
-
-    # --- throat zoom
-    ax = axZ
-    zx0 = -max(6.0, g["rc"] * 0.75)
-    pts = [(x, y) for x, y in w if x >= zx0 - 3]
-    ax.add_patch(Polygon(pts + [(x, -y) for x, y in pts[::-1]], closed=True, fc="white", ec=INK, lw=0.9))
-    ym = g["wp"] / 2 if False else max(y for x, y in pts) + 2
-    ax.fill_between([zx0 - 3, g["xe"]], [ym, ym], [-ym, -ym], color=AL, zorder=-1)
-    ax.set_aspect("equal"); ax.axis("off")
-    ax.set_xlim(zx0, g["xe"] + 3.2); ax.set_ylim(-ym - 2.2, ym + 1.0)
-    dim(ax, (0, -g["ht"] / 2), (0, g["ht"] / 2), f"throat {g['ht']:.2f}", ext=False, fs=6.8, tofs=(0, 0))
-    dim(ax, (g["xe"], -g["exw"] / 2), (g["xe"], g["exw"] / 2), f"exit {g['exw']:.2f}", off=(1.6, 0), fs=6.8)
-    dim(ax, (0, -ym + 0.5), (g["xe"], -ym + 0.5), f"div {g['xe']:.2f}", off=(0, -1.0), fs=6.8)
-    ax.text(zx0, ym + 0.6, f"THROAT ZOOM  A/A* {g['ARm']:.4f}", fontsize=7.2, weight="bold", color=INK)
-    ax.text(zx0 + 0.2, -ym - 1.9,
-            f"{'8 deg wedge' if g['contour']=='wedge' else 'MOC min-length wall'}, rc {g['rc']:.0f}",
-            fontsize=6.3, color=GREY)
-
-    # --- cross-section at the throat
-    ax = axS
-    hb = (by[1] - by[0]) / 2
-    wh = (wy[1] - wy[0]) / 2
-    ft, fg, wt = g["frame_t"], g["fgap"], g["wt"]
-    ax.add_patch(Rectangle((-hb, -g["bh"]), 2 * hb, g["bh"], fc=AL, ec=INK, lw=0.8))
-    ax.add_patch(Rectangle((-g["ht"] / 2, -g["d"]), g["ht"], g["d"], fc="white", ec=INK, lw=0.6))
-    ax.add_patch(Rectangle((-hb, fg), 2 * hb, ft, fc=FR, ec=INK, lw=0.8))
-    pk = wh + g["wclear"]
-    ax.add_patch(Rectangle((-pk, fg - 0.01), 2 * pk, wt - fg + 0.01, fc="white", ec=INK, lw=0.5))
-    op = pk - g["frame_over"]
-    ax.add_patch(Rectangle((-op, wt - 0.01), 2 * op, fg + ft - wt + 0.5, fc="white", ec="none"))
-    ax.plot([-op, -op], [wt, fg + ft], color=INK, lw=0.6); ax.plot([op, op], [wt, fg + ft], color=INK, lw=0.6)
-    ax.add_patch(Rectangle((-wh, 0), 2 * wh, wt, fc=ACR, ec=BLUE, lw=0.8))
-    ax.set_aspect("equal"); ax.axis("off")
-    ax.set_xlim(-hb - 14, hb + 14); ax.set_ylim(-g["bh"] - 8, fg + ft + 13)
-    dim(ax, (-hb, -g["bh"]), (-hb, 0), f"block {g['bh']:.2f}", off=(-5, 0), fs=6.8)
-    dim(ax, (hb, fg), (hb, fg + ft), f"frame {ft:.2f}", off=(5, 0), fs=6.8)
-    dim(ax, (0, 0), (0, wt), f"window {wt:.2f}", ext=False, fs=6.8, tofs=(0, 0))
-    ax.annotate(f"channel {g['ht']:.1f} wide x {g['d']:.1f} deep\nA* {g['ht']*g['d']:.0f} mm²",
-                xy=(-g["ht"] / 2, -g["d"] / 2), xytext=(-hb + 2, -g["bh"] + 5.5), fontsize=6.5, color=INK,
-                arrowprops=dict(arrowstyle="-", color=GREY, lw=0.5))
-    ax.text(-hb - 13, fg + ft + 9, "SECTION AT THROAT", fontsize=7.2, weight="bold", color=INK)
-    ax.text(-hb, fg + ft + 1.2, "6061 frame", fontsize=6.3, color=INK, va="bottom")
-    ax.text(op + 1.5, wt + 1.5, "acrylic", fontsize=6.3, color=BLUE)
-    ax.text(hb - 2, -g["bh"] + 2, "6061-T6 block", fontsize=6.3, color=INK, ha="right")
-    ax.text(-hb - 13, -g["bh"] - 6, f"frame gap {fg:.2f} (OPEN_ISSUES #2, #9)", fontsize=6.0, color=GREY)
-    out = FIG / f"dims_{T}.png"
-    fig.savefig(out, facecolor="white"); plt.close(fig)
-    return out
-
-
-def fig_centreline(T):
-    g = G[T]
-    fig, ax = plt.subplots(figsize=(3.55, 2.25))
-    sty = [("rans_p5_fine", "5 psig", "#e08a1e"), ("rans_design_fine", "57.8 psig (design)", BLUE),
-           ("rans_p100_fine", "100 psig", "#b23a48")]
-    for c, lab, col in sty:
-        cl = CFD[T][c]["centreline"]
-        xs = [p["x_mm"] for p in cl if -15 <= p["x_mm"] <= g["xe"] + 35]
-        ms = [p["M"] for p in cl if -15 <= p["x_mm"] <= g["xe"] + 35]
-        ax.plot(xs, ms, color=col, lw=1.0, label=lab)
-    ax.axhline(1.7, color=GREY, ls="--", lw=0.7)
-    ax.text(-14, 1.64, "1-D design 1.70", ha="left", va="top", fontsize=6.5, color=GREY)
-    ax.axvline(0, color=GREY, lw=0.5); ax.axvline(g["xe"], color=GREY, lw=0.5)
-    ax.text(0.3, 0.08, "throat", fontsize=6.5, color=GREY); ax.text(g["xe"] + 0.3, 0.08, "exit", fontsize=6.5, color=GREY)
-    ax.set_xlabel("x from throat (mm)", fontsize=7); ax.set_ylabel("centreline Mach", fontsize=7)
-    ax.set_ylim(0, 3.0); ax.tick_params(labelsize=6.5)
-    ax.legend(fontsize=6.3, frameon=False, loc="upper left", ncol=1)
+def fig_walls():
+    fig, ax = plt.subplots(figsize=(6.5, 2.35))
+    for T in TIERS:
+        w = wall(T)
+        ax.plot([p[0] for p in w], [p[1] for p in w], color="black", ls=LS[T][0], lw=LS[T][1],
+                label=f"NZ-{T}")
+        xe, ye = w[-1]
+        ax.plot([xe, xe], [0, ye], color="black", ls=LS[T][0], lw=0.8)
+    ax.axhline(0, color="0.45", lw=0.8, ls=(0, (6, 3)))
+    ax.axvline(0, color="0.45", lw=0.8, ls=":")
+    ax.text(0.8, 26.5, "throat", fontsize=10, va="top")
+    ax.text(-84, 0.8, "centreline (plane of symmetry)", fontsize=10, color="0.3")
+    ax.set_xlabel("Axial distance from throat, x (mm)")
+    ax.set_ylabel("Wall half-width, y (mm)")
+    ax.set_xlim(-88, 16); ax.set_ylim(0, 27)
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)
-    ax.set_title(f"2-D RANS SST centreline, {VER[T]} (sim/cfd/{T}/rans_*_fine)", fontsize=7, loc="left")
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3, frameon=False, fontsize=10.5, handlelength=3.2)
     fig.tight_layout(pad=0.3)
-    out = FIG / f"centreline_{T}.png"
+    out = FIG / "walls.png"
+    fig.savefig(out, facecolor="white", bbox_inches="tight"); plt.close(fig)
+    return out
+
+
+def fig_centreline():
+    T = "S"; g = G[T]
+    fig, ax = plt.subplots(figsize=(6.5, 3.0))
+    sty = [("rans_p100_fine", "100 psig, under-expanded", "--", "s"),
+           ("rans_design_fine", f"{REF['p0_design_psig']:.1f} psig, design", "-", "o"),
+           ("rans_p5_fine", "5 psig, normal shock inside nozzle", ":", "^")]
+    for c, lab, ls, mk in sty:
+        cl = [p for p in CFD[T][c]["centreline"] if -15 <= p["x_mm"] <= g["xe"] + 35]
+        xs = [p["x_mm"] for p in cl]; ms = [p["M"] for p in cl]
+        ax.plot(xs, ms, color="black", ls=ls, lw=1.5, marker=mk, ms=5, mfc="white", mew=1.0,
+                markevery=max(1, len(xs) // 12), label=lab)
+    ax.axhline(1.7, color="0.5", lw=0.9, ls=(0, (6, 3)))
+    ax.text(-14.5, 1.74, "1-D design exit Mach, 1.70", fontsize=10, color="0.25", va="bottom")
+    ax.axhline(1.0, color="0.75", lw=0.7)
+    for x, lab in ((0, "throat"), (g["xe"], "exit")):
+        ax.axvline(x, color="0.5", lw=0.8, ls=":")
+        ax.text(x + 0.5, 0.06, lab, fontsize=10, color="0.25")
+    ax.set_xlabel("Axial distance from throat, x (mm)")
+    ax.set_ylabel("Centreline Mach number, M")
+    ax.set_xlim(-15, g["xe"] + 35); ax.set_ylim(0, 3.6)
+    ax.set_yticks([0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5])
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    ax.legend(loc="upper left", frameon=True, fontsize=10, title="Supply pressure $p_0$", title_fontsize=10,
+              handlelength=3.2, framealpha=1.0)
+    fig.tight_layout(pad=0.3)
+    out = FIG / "centreline_S.png"
     fig.savefig(out, facecolor="white"); plt.close(fig)
     return out
 
 
-def fig_regimes():
-    fig, ax = plt.subplots(figsize=(3.6, 1.05))
-    q = math.sqrt
-    b = [0, REF["p0_first_crit_psig"], REF["p0_shock_exit_psig"], REF["p0_summerfield_psig"],
-         REF["p0_design_psig"], 125]
-    labs = ["subsonic", "shock\nin nozzle", "sep.\nlikely", "over-expanded,\nattached", "under-\nexpanded"]
-    cols = ["#e8edf2", "#f6d7a7", "#f3c1c6", "#cfe3f5", "#d6ecd2"]
-    for i in range(5):
-        ax.add_patch(Rectangle((q(b[i]), 0), q(b[i + 1]) - q(b[i]), 1, fc=cols[i], ec="white", lw=0.8))
-        ax.text((q(b[i]) + q(b[i + 1])) / 2, 0.5, labs[i], ha="center", va="center", fontsize=5.8, color=INK)
-    for v in b[1:]:
-        ax.text(q(v), -0.12, f"{v:.2f}" if v < 100 else f"{v:.0f}", ha="center", va="top", fontsize=6.0, color=INK)
-    for v in (5, REF["p0_design_psig"], 100):
-        ax.plot([q(v)], [1.08], marker="v", ms=3.5, color=BLUE)
-    ax.text(q(125), 1.3, "CFD runs at 5, 57.8, 100 psig (markers), FEA at 125, 250", fontsize=6.0, color=BLUE, ha="right")
-    ax.set_xlim(0, q(126)); ax.set_ylim(-0.6, 1.6); ax.axis("off")
-    ax.text(0, -0.55, "supply p0 (psig, square-root scale), limits from design/design_calc_out.json", fontsize=6.0, color=GREY)
-    fig.tight_layout(pad=0.1)
-    out = FIG / "regimes.png"
-    fig.savefig(out, facecolor="white"); plt.close(fig)
-    return out
-
-
-# ---------------------------------------------------------------- helpers
+# ---------------------------------------------------------------- numbers
 def f(x, n=1):
     return f"{x:,.{n}f}"
 
 
-def pct(a, b):
-    return (a - b) / b * 100
+def sml(fn, n=1):
+    return " / ".join(f(fn(T), n) for T in TIERS)
+
+
+PA = 14.696                      # psia, ambient (ASSUMPTIONS A6)
+T0 = REF["Te_K"] * REF["T0_over_Te"]
+A_E = math.sqrt(1.4 * 287 * REF["Te_K"])
+LAM = {T: DC[T]["divergence_factor"] for T in TIERS}
+FL = {T: DC[T]["flow"] for T in TIERS}
+SW5 = {T: SWEEP[T][0] for T in TIERS}
+assert all(float(SW5[T]["p0_psig"]) == 5 for T in TIERS)
+
+
+def ae_mm2(T):
+    return DC[T]["A_star_mm2"] * REF["A_Astar"]
+
+
+def f_pres(T, case):
+    return (FL[T][case]["pe_psia"] - PA) * PSI * ae_mm2(T)       # N (MPa x mm2)
 
 
 def mmss(sec):
-    h, r = divmod(sec, 3600); m, s = divmod(r, 60)
-    return f"{h} h {m} min" if h else f"{m} min"
+    return f"{sec:.0f}"
 
 
-def cover_choice(T):
-    return "1/2 in" if G[T]["wt"] < 15 else "3/4 in"
-
-
-def calc_cov(T, mat, th):
-    key = "acrylic (cast PMMA)" if mat == "acr" else "polycarbonate (Lexan 9034)"
-    return DC[T]["cover"][f"{key} {th}"]
-
-
-# ---------------------------------------------------------------- page content
-def tier_page(T):
-    g = G[T]; d = DC[T]; c = CFD[T]; fe = FEA[T]; md = SRC_MD[T]
-    fl = d["flow"]
-    th = "0.5 in" if g["wt"] < 15 else "0.75 in"
-    thl = th.replace("0.5 in", "1/2 in").replace("0.75 in", "3/4 in")
-    acr = calc_cov(T, "acr", th); pc_half = calc_cov(T, "pc", "0.5 in"); pc_same = calc_cov(T, "pc", th)
-    rd, re_, r5, r100 = c["rans_design_fine"], c["euler_design"], c["rans_p5_fine"], c["rans_p100_fine"]
-    sw5 = SWEEP[T][0]
-    c125, c250, b125, b250 = fe["cover_125"], fe["cover_250"], fe["block_125"], fe["block_250"]
-    brg = b125["bearing_stress_MPa"]
-    tcyc = sum(s for _, s in CYC[T])
-    rt = d["runtime_s"]
-    q = c125["q_MPa"]; bseal = d["seal_width_b_mm"]
-    sig_roark = 0.75 * q * bseal ** 2 / g["wt"] ** 2
-
-    head = dict(ver=VER[T], name=NAME[T], src=f"fusion/exports/{T}_base, {md['file']}, cam/{T}")
-
-    cfd_rows = [
-        ["5 psig", "shock in nozzle", f"1-D shock {float(sw5['shock_x_mm']):.2f} mm past throat. RANS {md['p5_note']}",
-         f"{r5['exit_M_massavg']:.3f} vs {float(sw5['Me']):.3f}", f"{pct(r5['mdot_per_m_full'], md['mdot1d_p5']):+.1f}%"],
-        ["57.8 psig", "design, matched", f"no shock in nozzle. Euler exit M {re_['exit_M_massavg']:.4f} ({pct(re_['exit_M_massavg'],1.7):+.2f}%)",
-         f"{rd['exit_M_massavg']:.3f} vs 1.700", f"{pct(rd['mdot_per_m_full'], md['mdot1d_design']):+.2f}%"],
-        ["100 psig", "under-expanded", f"shock cells in the jet, plume peak M {md['plume_peak']:.2f} at {md['plume_note']}",
-         f"{r100['exit_M_massavg']:.3f} vs 1.700", f"{pct(r100['mdot_per_m_full'], md['mdot1d_p100']):+.2f}%"],
-    ]
-    fea_rows = [
-        [f"Acrylic {thl}, gas 125 psig", f"{c125['sigma1_field_MPa']:.2f}", f"{ACR_ULT:.0f} ult.", f"{ACR_ULT/c125['sigma1_field_MPa']:.1f}"],
-        [f"Acrylic {thl}, gas 250 psig", f"{c250['sigma1_field_MPa']:.2f}", f"{ACR_ULT:.0f} ult.", f"{ACR_ULT/c250['sigma1_field_MPa']:.1f}"],
-        *([[f"Acrylic, bolt clamp 60 in-lb, under frame strip", f"{md['bearing_strip']:.0f}", f"{ACR_LT} long-term", f"{ACR_LT/md['bearing_strip']:.2f}"],
-           [f"Acrylic, bolt clamp 60 in-lb, land", f"{brg:.1f}", f"{ACR_LT} long-term", f"{ACR_LT/brg:.2f}"]]
-          if "bearing_strip" in md else
-          [[f"Acrylic, bolt clamp 60 in-lb, land", f"{brg:.1f}", f"{ACR_LT} long-term", f"{ACR_LT/brg:.2f}"]]),
-        [f"PC {thl}, gas 125 psig (Roark)", f"{pc_same['sigma_SS_MPa']:.2f}", "62 yield", f"{pc_same['SF_vs_strength']:.1f}"],
-        [f"6061 block, 125 psig", f"{b125['vm_max_below_top_1mm_MPa']:.1f}", f"{AL_YIELD:.0f} yield", f"{AL_YIELD/b125['vm_max_below_top_1mm_MPa']:.1f}"],
-        [f"6061 block, 250 psig", f"{b250['vm_max_below_top_1mm_MPa']:.1f}", f"{AL_YIELD:.0f} yield", f"{AL_YIELD/b250['vm_max_below_top_1mm_MPa']:.1f}"],
-    ]
-    rM = rd["exit_M_massavg"]
-    math_b = [
-        f"$A_e slash A^* = 1.338$ from the area-Mach relation at $M_e = 1.7$, CAD measured {g['ARm']:.4f} ({BR[T]['checks']['A_Astar_err_pct']:+.3f}%)",
-        f"$A^* = h_t d = {g['ht']:.0f} times {g['d']:.0f} = {d['A_star_mm2']:.0f}$ mm², exit {g['exw']:.2f} x {g['d']:.0f} mm",
-        f"$p_0 slash p_e = {REF['p0_over_pe']:.3f}$, so $p_0 = {REF['p0_over_pe']:.3f} times 14.696 = {REF['p0_design_psia']:.2f}$ psia = {REF['p0_design_psig']:.2f} psig",
-        f"$T_e = T_0 slash {REF['T0_over_Te']:.3f} = {REF['Te_K']:.1f}$ K, $V_e = {REF['Ve']:.1f}$ m/s",
-        f"$dot(m) = 0.0404 thin p_0 A^* slash sqrt(T_0) = {fl['design']['mdot_gps']:.1f}$ g/s = {fl['design']['scfm']:.1f} scfm at design, {fl['125 psig (max)']['scfm']:.1f} scfm at 125 psig",
-        f"$F = dot(m) V_e + (p_e - p_a) A_e = {fl['design']['thrust_N']:.1f}$ N at design, {fl['100 psig']['thrust_N']:.1f} N at 100 psig",
-        f"$sigma = beta q b^2 slash t^2 = 0.75 times {q:.3f} times {bseal:.0f}^2 slash {g['wt']:.2f}^2 = {sig_roark:.2f}$ MPa (125 psig, Roark), FEA {c125['sigma1_field_MPa']:.2f} MPa, ratio {c125['k_plate']:.3f}",
-        f"Bolt load $F_p slash 10 = {d['bolts']['load_per_bolt_N']:.0f}$ N vs proof {d['bolts']['proof_N']/1000:.1f} kN, SF {d['bolts']['SF_proof']:.0f}",
-    ]
-    risks = {
-        "S": "highest clamp bearing of the three, worst case for OPEN_ISSUES #9",
-        "M": f"250 psig window stress {c250['sigma1_field_MPa']:.1f} MPa is above the {ACR_LT} MPa guide (OPEN_ISSUES #13), keep proof holds short",
-        "L": f"250 psig window stress {c250['sigma1_field_MPa']:.2f} MPa sits at the {ACR_LT} MPa guide, no margin at 2x max",
-    }[T]
-    air = {
-        "S": f"30 gal receiver gives {rt['30 gal']['adiabatic']:.0f} to {rt['30 gal']['isothermal']:.0f} s, any shop compressor works",
-        "M": f"60 gal receiver gives {rt['60 gal']['adiabatic']:.0f} to {rt['60 gal']['isothermal']:.0f} s, 30 gal only {rt['30 gal']['adiabatic']:.0f} to {rt['30 gal']['isothermal']:.0f} s",
-        "L": f"60 gal receiver gives only {rt['60 gal']['adiabatic']:.0f} to {rt['60 gal']['isothermal']:.0f} s, lab supply preferred",
-    }[T]
-    hose = "3/8 in" if T == "S" else "1/2 in"
-    concl = [
-        f"Buildable once OPEN_ISSUES #9 is fixed. CAM posted for 5 setups (cam/{T}/*.nc), {mmss(tcyc)} estimated cycle time",
-        f"Cover is cast acrylic {thl} for schlieren optics. {('PC 1/2 in' if T!='L' else 'PC 3/4 in')} is the impact-tolerant backup (Roark SF {(pc_half if T!='L' else pc_same)['SF_vs_strength']:.1f})",
-        f"Air supply is dry air at {REF['p0_design_psig']:.1f} psig and {fl['design']['scfm']:.1f} scfm, desiccant dryer at -40 C dew point or better, {hose} hose",
-        f"Run time from a 125 psig receiver, {air}",
-        f"Main risk is bolt preload through the acrylic ({(str(round(md['bearing_strip']))+' MPa under the frame strip, '+format(brg,'.1f')+' MPa on the land') if 'bearing_strip' in md else format(brg,'.1f')+' MPa on the land'} vs {ACR_LT} MPa guide). Also {risks}",
-        f"RANS exit Mach is {rM:.3f}, {abs(pct(rM,1.7)):.1f}% low from boundary-layer blockage, the 3-D part will read a little lower",
-        f"Next step is the exact-fit window sitting 0.05 to 0.1 mm below the pocket depth so the frame lands on aluminum, then rerun block FEA",
-    ]
-    return dict(head=head, cfd=cfd_rows, fea=fea_rows, math=math_b, concl=concl, T=T)
-
-
-def page4():
-    d = DC
+# ---------------------------------------------------------------- content
+def content():
     r = REF
-    rows_exp = [
-        ["A/A*", f"{r['A_Astar']:.3f}", " / ".join(f"{G[T]['ARm']:.4f}" for T in TIERS) + " CAD",
-         " / ".join(f"{CFD[T]['rans_design_fine']['exit_M_massavg']:.3f}" for T in TIERS) + " RANS exit M"],
-        ["Design supply", f"{r['p0_design_psig']:.2f} psig", "", "CFD run at 57.84 psig"],
-        ["Shock at exit", f"{r['p0_shock_exit_psig']:.2f} psig", f"first critical {r['p0_first_crit_psig']:.2f} psig", "5 psig RANS shows smeared compression"],
-        ["Mass flow, g/s and scfm", " / ".join(f"{d[T]['flow']['design']['mdot_gps']:.1f}" for T in TIERS) + " g/s",
-         " / ".join(f"{d[T]['flow']['design']['scfm']:.1f}" for T in TIERS) + " scfm",
-         "RANS " + " / ".join(f"{pct(CFD[T]['rans_design_fine']['mdot_per_m_full'], SRC_MD[T]['mdot1d_design']):+.2f}%" for T in TIERS)],
-        ["Exit temperature", f"{r['Te_K']:.1f} K", "dry air required", "condensation 2.8% heat if saturated"],
-        ["Cover SF, 125 psig", "Roark " + " / ".join(f"{calc_cov(T,'acr','0.5 in' if G[T]['wt']<15 else '0.75 in')['SF_vs_strength']:.1f}" for T in TIERS),
-         "", "FEA " + " / ".join(f"{ACR_ULT/FEA[T]['cover_125']['sigma1_field_MPa']:.1f}" for T in TIERS)],
+    pd = r["p0_design_psig"]
+    B = []
+    abstract = (f"This report gives the design of a planar converging-diverging nozzle that accelerates dry compressed air "
+                f"to Mach 1.7. Three sizes, called S, M and L, share one exit-to-throat area ratio of {r['A_Astar']:.3f} and "
+                f"one design supply pressure of {pd:.1f} psig, and they differ only in throat area "
+                f"({sml(lambda T: DC[T]['A_star_mm2'], 0)} mm²). One-dimensional isentropic theory gives an exit "
+                f"velocity of {r['Ve']:.1f} m/s for all three and a design thrust of {sml(lambda T: FL[T]['design']['thrust_N'])} N "
+                f"from the smallest size to the largest. The S nozzle needs {FL['S']['design']['scfm']:.1f} scfm, which a shop compressor with a "
+                f"30 gal receiver can hold for about {DC['S']['runtime_s']['30 gal']['adiabatic']:.0f} to "
+                f"{DC['S']['runtime_s']['30 gal']['isothermal']:.0f} s, so it is the recommended first build.")
+    index = "Compressible flow, converging-diverging nozzle, Mach number, isentropic flow, normal shock, thrust."
+
+    B.append(("h", "Introduction"))
+    B.append(("p", "The goal of this project is a Mach 1.7 planar converging-diverging (C-D) nozzle that runs on compressed "
+                   "air. The nozzle is milled from 6061-T6 aluminum and closed with a cast acrylic window so the flow can be "
+                   "seen, and the test plan compares measured wall pressures with one-dimensional isentropic and "
+                   "normal-shock theory [1] across every flow regime."))
+    B.append(("p", "The department air supply has not been measured yet, so three sizes bracket the likely supplies. All three "
+                   "have the same area ratio and run at the same supply pressure, which means every Mach number and pressure "
+                   "ratio in this report applies to all three. Only the mass flow and the thrust scale with the throat "
+                   "area."))
+
+    B.append(("h", "Nozzle Geometry"))
+    geo_rows = [
+        ["Throat width, h_t (mm)", *[f(G[T]["ht"], 1) for T in TIERS]],
+        ["Channel depth, d (mm)", *[f(G[T]["d"], 1) for T in TIERS]],
+        ["Throat area, A* (mm²)", *[f(DC[T]["A_star_mm2"], 0) for T in TIERS]],
+        ["Exit width (mm)", *[f(G[T]["exw"], 2) for T in TIERS]],
+        ["Exit area, A_e (mm²)", *[f(ae_mm2(T), 1) for T in TIERS]],
+        [f"A_e / A*, CAD (design {r['A_Astar']:.4f})", *[f(G[T]["ARm"], 4) for T in TIERS]],
+        ["Diverging length (mm)", *[f(DC[T]["L_div_mm"], 2) for T in TIERS]],
+        ["Diverging wall", *[("8° wedge" if DC[T]["contour"] == "wedge" else "MOC") for T in TIERS]],
+        ["Divergence factor, λ", *[f(LAM[T], 3) for T in TIERS]],
+        ["Supply port", *[DC[T]["port"] for T in TIERS]],
     ]
-    return rows_exp
+    B.append(("p", f"Table I lists the main dimensions, which come from the CAD models. The S nozzle uses a straight 8° "
+                   f"wedge in the diverging section, which is simple to mill and loses {(1 - LAM['S']) * 100:.1f} % of "
+                   f"thrust through flow angularity (divergence factor λ = {LAM['S']:.3f}). M and L use a minimum-length wall "
+                   f"from the method of characteristics (MOC) [1], [2], which gives a uniform, parallel exit flow. Each "
+                   f"throat has a start arc of radius 2h_t, and the plenum is seven throat widths wide, which keeps the "
+                   f"plenum Mach number at {DC['S']['plenum_M']:.3f}. Fig. 1 compares the three wall shapes."))
+    B.append(("fig", "walls.png", "Upper wall of the flow channel for the three nozzles, measured from the throat. The "
+                                  "plenum is on the left and the exit plane is the short vertical line on the right. Each "
+                                  "channel is symmetric about y = 0."))
+    B.append(("tbl", "Nozzle dimensions", ["Quantity", "S", "M", "L"], geo_rows))
+
+    B.append(("h", "Mach Number"))
+    B.append(("p", "The exit Mach number sets the area ratio and the supply pressure. Equations (1) to (3) are the "
+                   "isentropic relations for a calorically perfect gas [1]."))
+    B.append(("eq", "M = V / a, quad a = sqrt(gamma R T)", "M = V / a, a = sqrt(γ R T)"))
+    B.append(("eq", "A / A^* = 1/M [2/(gamma+1) (1 + (gamma-1)/2 M^2)]^((gamma+1)/(2(gamma-1)))",
+              "A/A* = (1/M) [ (2/(γ+1)) (1 + (γ−1)/2 M²) ]^((γ+1)/(2(γ−1)))"))
+    B.append(("eq", "T_0 / T = 1 + (gamma-1)/2 M^2, quad p_0 / p = (T_0 / T)^(gamma/(gamma-1))",
+              "T0/T = 1 + (γ−1)/2 M², p0/p = (T0/T)^(γ/(γ−1))"))
+    tp = DC  # shorthand
+    B.append(("bul", [
+        f"Variables. {{M}} is the Mach number, {{V}} the local flow speed, {{a}} the speed of sound, γ = 1.4 the ratio of specific "
+        f"heats of air, {{R}} = 287 J/(kg K) the gas constant, {{T}} the static temperature, {{A}} the channel area at a station, A* "
+        f"the throat area where {{M}} = 1, and T_0 and p_0 the stagnation temperature and pressure in the plenum, with "
+        f"T_0 = {T0:.0f} K.",
+        f"Area ratio. Equation (2) with M_e = 1.70 gives A_e/A* = {r['A_Astar']:.3f}. The CAD exit areas give "
+        f"{sml(lambda T: G[T]['ARm'], 4)} for S / M / L, within 0.03 % of the target.",
+        f"Pressure and temperature ratios. Equation (3) at M_e = 1.70 gives T_0/T_e = {r['T0_over_Te']:.3f} and "
+        f"p_0/p_e = {r['p0_over_pe']:.3f}.",
+        f"Design supply pressure. The exit is matched when p_e equals ambient, {PA:.3f} psia, so "
+        f"p_0 = {r['p0_over_pe']:.3f} × {PA:.3f} = {r['p0_design_psia']:.2f} psia, or {pd:.2f} psig.",
+        f"Exit velocity. T_e = {T0:.0f} / {r['T0_over_Te']:.3f} = {r['Te_K']:.1f} K, so a_e = {A_E:.1f} m/s and "
+        f"V_e = M_e a_e = {r['Ve']:.1f} m/s. These exit values are the same for all three sizes.",
+        f"Below {r['p0_first_crit_psig']:.2f} psig the throat is not choked and the flow is subsonic everywhere.",
+        f"From {r['p0_first_crit_psig']:.2f} to {r['p0_shock_exit_psig']:.2f} psig the flow goes supersonic past the "
+        f"throat and a normal shock stands in the diverging section. At 5 psig the shock sits "
+        f"{sml(lambda T: float(SW5[T]['shock_x_mm']), 2)} mm past the throat for S / M / L, and the exit Mach number "
+        f"drops to {float(SW5['S']['Me']):.3f}.",
+        f"From {r['p0_shock_exit_psig']:.2f} to {pd:.2f} psig the exit Mach number is 1.70 and the jet is "
+        f"over-expanded, with oblique shocks outside the exit. Below about {r['p0_summerfield_psig']:.1f} psig the "
+        f"Summerfield criterion predicts that the boundary layer separates inside the nozzle [3].",
+        f"Above {pd:.2f} psig the exit Mach number stays at 1.70 and the jet is under-expanded, so it keeps expanding "
+        f"through expansion fans past the exit. At 100 psig the exit pressure is {FL['S']['100 psig']['pe_psia']:.2f} psia.",
+    ]))
+
+    B.append(("h", "Mass Flow and Thrust"))
+    B.append(("p", "Once the throat is choked, the mass flow depends only on the supply conditions and the throat area, "
+                   "and the thrust follows from a momentum balance on the nozzle [1]."))
+    B.append(("eq", "dot(m) = C p_0 A^* / sqrt(T_0), quad C = sqrt(gamma / R) (2/(gamma+1))^((gamma+1)/(2(gamma-1)))",
+              "ṁ = C p0 A* / sqrt(T0), C = sqrt(γ/R) (2/(γ+1))^((γ+1)/(2(γ−1)))"))
+    B.append(("eq", "F = lambda dot(m) V_e + (p_e - p_a) A_e", "F = λ ṁ Ve + (pe − pa) Ae"))
+    B.append(("bul", [
+        f"Variables. ṁ is the mass flow, {{C}} = {r['C_mdot']:.4f} s K^½/m for air, {{F}} the thrust, λ the divergence factor "
+        f"from Table I, V_e the exit velocity, p_e the exit static pressure, p_a the ambient pressure ({PA:.3f} psia) "
+        f"and A_e = {r['A_Astar']:.3f} A* the exit area.",
+        "The first term of (5) is the momentum thrust and the second is the pressure thrust, which adds to the total "
+        "when the jet is under-expanded and takes away from it when the jet is over-expanded.",
+        f"At the design point p_e = p_a, so the pressure term is zero and {{F}} = λ ṁ V_e. For S this is "
+        f"{LAM['S']:.3f} × {FL['S']['design']['mdot_gps'] / 1000:.4f} kg/s × {r['Ve']:.1f} m/s = "
+        f"{FL['S']['design']['thrust_N']:.1f} N.",
+        f"At 100 psig the mass flow rises in proportion to p_0. M_e and V_e do not change. The exit pressure is "
+        f"{FL['S']['100 psig']['pe_psia'] - PA:.2f} psi above ambient, which adds "
+        f"{sml(lambda T: f_pres(T, '100 psig'), 2)} N of pressure thrust for S / M / L.",
+        f"At 5 psig the shock leaves a subsonic exit at M_e = {float(SW5['S']['Me']):.3f} with p_e = p_a and "
+        f"V_e = {float(SW5['S']['Ve']):.1f} m/s, so {{F}} = ṁ V_e and the thrust is small.",
+    ]))
+    thr_rows = [
+        ["Supply pressure, p_0 (psig)", "5", f"{pd:.1f}", "100"],
+        ["Exit Mach number, M_e", f"{float(SW5['S']['Me']):.3f}", "1.700", "1.700"],
+        ["Exit pressure, p_e (psia)", f"{float(SW5['S']['pe_psia']):.2f}", f"{FL['S']['design']['pe_psia']:.2f}",
+         f"{FL['S']['100 psig']['pe_psia']:.2f}"],
+        ["Exit velocity, V_e (m/s)", f"{float(SW5['S']['Ve']):.1f}", f"{r['Ve']:.1f}", f"{r['Ve']:.1f}"],
+    ]
+    for T in TIERS:
+        thr_rows.append([f"Mass flow, {T} (g/s)", f(float(SW5[T]["mdot_gps"]), 1), f(FL[T]["design"]["mdot_gps"], 1),
+                         f(FL[T]["100 psig"]["mdot_gps"], 1)])
+    for T in TIERS:
+        thr_rows.append([f"Thrust, {T} (N)", f(float(SW5[T]["thrust_N"]), 2), f(FL[T]["design"]["thrust_N"], 1),
+                         f(FL[T]["100 psig"]["thrust_N"], 1)])
+    B.append(("tbl", "Exit conditions, mass flow and thrust from one-dimensional theory",
+              ["Quantity", "5 psig", f"{pd:.1f} psig (design)", "100 psig"], thr_rows, "none"))
+
+    rS = CFD["S"]["rans_design_fine"]["exit_M_massavg"]
+    B.append(("h", "Centreline Mach Number"))
+    B.append(("p", f"Fig. 2 plots the computed Mach number along the centreline of the S nozzle at the three supply "
+                   f"pressures of Table II, from a two-dimensional turbulent flow model [4], [5]. At the design pressure "
+                   f"the Mach number passes 1.0 at the throat and reaches a mass-averaged {rS:.3f} at the exit, "
+                   f"{abs((rS - 1.7) / 1.7 * 100):.1f} % below the 1-D value because the wall boundary layer narrows the "
+                   f"effective exit area. At 100 psig the flow inside the nozzle is the same, and past the exit the jet "
+                   f"keeps expanding to a peak of M {SRC_MD['S']['plume_peak']:.2f} about 9 mm downstream. At 5 psig the "
+                   f"flow reaches M 1.0 just past the throat and then slows, so the exit is subsonic as the 1-D model "
+                   f"predicts, but the shock is a weak, spread-out compression near the throat instead of a sharp normal shock."))
+    B.append(("fig", "centreline_S.png", "Centreline Mach number of the S nozzle against distance from the throat at "
+                                         "three supply pressures. Dotted vertical lines mark the throat and the exit plane, "
+                                         "and the dashed horizontal line is the 1-D design exit Mach number."))
+
+    B.append(("h", "Air Supply"))
+    rt = {T: DC[T]["runtime_s"] for T in TIERS}
+    air_rows = [
+        ["Design air demand (scfm)", *[f(FL[T]["design"]["scfm"], 1) for T in TIERS]],
+        ["Run time, 30 gal receiver (s)", *[f"{rt[T]['30 gal']['adiabatic']:.0f} to {rt[T]['30 gal']['isothermal']:.0f}" for T in TIERS]],
+        ["Run time, 60 gal receiver (s)", *[f"{rt[T]['60 gal']['adiabatic']:.0f} to {rt[T]['60 gal']['isothermal']:.0f}" for T in TIERS]],
+    ]
+    B.append(("p", f"Table III gives the air each size needs at the design point. Run times assume a receiver charged to "
+                   f"125 psig that is drawn down to the regulated supply pressure plus a 5 psi regulator drop, with the "
+                   f"short time for adiabatic blowdown and the long time for isothermal blowdown. The exit temperature of "
+                   f"{r['Te_K']:.1f} K is far below the dew point of shop air, so the air must be dried to a dew point of "
+                   f"−40 °C or lower to keep water from condensing in the jet [6]."))
+    B.append(("tbl", "Air demand and run time at the design point", ["Quantity", "S", "M", "L"], air_rows, "none"))
+
+    B.append(("h", "Conclusion"))
+    B.append(("p", f"The three nozzles share one exit Mach number of 1.70, one area ratio of {r['A_Astar']:.3f} and one "
+                   f"design supply pressure of {pd:.1f} psig, and the CAD area ratios match the target within 0.03 %. "
+                   f"Design thrust is {sml(lambda T: FL[T]['design']['thrust_N'])} N and grows to "
+                   f"{sml(lambda T: FL[T]['100 psig']['thrust_N'])} N at 100 psig. The S nozzle is the recommended first "
+                   f"build. It has the lowest air demand at {FL['S']['design']['scfm']:.1f} scfm, runs "
+                   f"{rt['S']['30 gal']['adiabatic']:.0f} to {rt['S']['30 gal']['isothermal']:.0f} s on a 30 gal receiver, "
+                   f"and has the simplest wedge contour, while M and L show the same Mach number behavior at higher flow."))
+
+    refs = [
+        "J. D. Anderson, _Modern Compressible Flow With Historical Perspective_, 3rd ed. McGraw-Hill, 2003.",
+        "B. M. Argrow and G. Emanuel, \"Comparison of minimum length nozzles,\" _J. Fluids Eng._, vol. 110, no. 3, "
+        "pp. 283–288, 1988.",
+        "A. Hadjadj and M. Onofri, \"Nozzle flow separation,\" _Shock Waves_, vol. 19, no. 3, pp. 163–169, 2009.",
+        "F. R. Menter, \"Two-equation eddy-viscosity turbulence models for engineering applications,\" _AIAA J._, "
+        "vol. 32, no. 8, pp. 1598–1605, 1994.",
+        "T. D. Economon, F. Palacios, S. R. Copeland, T. W. Lukaczyk, and J. J. Alonso, \"SU2: An open-source suite "
+        "for multiphysics simulation and design,\" _AIAA J._, vol. 54, no. 3, pp. 828–846, 2016.",
+        "P. P. Wegener and L. M. Mack, \"Condensation in supersonic and hypersonic wind tunnels,\" _Adv. Appl. Mech._, "
+        "vol. 5, pp. 307–447, 1958.",
+    ]
+    return abstract, index, B, refs
 
 
 # ---------------------------------------------------------------- typst writer
-def esc(x):
-    out = []
-    for i, part in enumerate(x.split("$")):
-        if i % 2 == 0:
-            for ch in "\\*_#@<>`":
-                part = part.replace(ch, "\\" + ch)
-        out.append(part)
-    return "$".join(out)
+SUBS = [("A_e/A*", "$A_e slash A^*$"), ("A_e / A*", "$A_e slash A^*$"), ("T_0/T_e", "$T_0 slash T_e$"),
+        ("p_0/p_e", "$p_0 slash p_e$"), ("A*", "$A^*$"), ("h_t", "$h_t$"), ("T_0", "$T_0$"), ("p_0", "$p_0$"),
+        ("p_e", "$p_e$"), ("p_a", "$p_a$"), ("V_e", "$V_e$"), ("M_e", "$M_e$"), ("A_e", "$A_e$"), ("a_e", "$a_e$"),
+        ("T_e", "$T_e$"), ("ṁ", "$dot(m)$"), ("λ", "$lambda$"), ("γ", "$gamma$")]
 
 
-def tbl(cols, header, rows, size="7.6pt", align=None):
-    al = align or "left"
-    s = f"#text(size: {size})[#table(columns: {cols}, stroke: 0.4pt + rgb(\"#9aa5b1\"), inset: (x: 3pt, y: 2.2pt), align: {al}, fill: (x, y) => if y == 0 {{ rgb(\"#e9eef3\") }},\n"
-    s += "".join(f"[*{esc(h)}*]," for h in header) + "\n"
-    for r in rows:
-        s += "".join(f"[{esc(x)}]," for x in r) + "\n"
-    return s + ")]\n"
+def typ_inline(s):
+    """Escape Typst markup and turn the plain symbol names into inline math."""
+    for ch in "\\#@<>`$*":
+        s = s.replace(ch, "\\" + ch)
+    out, i = [], 0
+    while i < len(s):
+        for a, b in SUBS:
+            if s.startswith(a.replace("*", "\\*"), i):
+                out.append(b); i += len(a.replace("*", "\\*")); break
+        else:
+            out.append(s[i]); i += 1
+    s = "".join(out).replace("K^½", "K#super[1/2]").replace("mm²", "mm#super[2]")
+    s = re.sub(r"\b(kg|g|m)/s\b", r"#box[\1/s]", s)
+    return re.sub(r"\{([A-Za-z])\}", r"$\1$", s)
 
 
-def bl(items):
-    return "".join(f"- {esc(x)}\n" for x in items)
+def md_inline(s):
+    s = re.sub(r"\{([A-Za-z])\}", r"\1", s)
+    return s.replace("_e", "e").replace("_t", "t").replace("_0", "0").replace("_a", "a")
 
 
-PRE = f"""#set page(paper: "us-letter", margin: (x: 0.5in, top: 0.62in, bottom: 0.45in),
-  header: [#set text(size: 7.5pt, fill: rgb("#55606b")); {AUTHOR} #h(0.6em) | #h(0.6em) {TITLE} #h(0.6em) | #h(0.6em) {DATE} #h(1fr) MECH 313 project report #v(-4pt) #line(length: 100%, stroke: 0.4pt + rgb("#9aa5b1"))],
-  footer: [#set text(size: 7pt, fill: rgb("#55606b")); Every number traces to a project file, see report/appendix #h(1fr) #context counter(page).display("1 of 1", both: true)])
-#set text(font: "Calibri", size: 8.4pt, fill: rgb("#1d2733"))
-#set par(leading: 0.42em)
-#set list(indent: 0.3em, body-indent: 0.35em, spacing: 0.36em)
-#show heading.where(level: 2): it => block(above: 0.55em, below: 0.35em, text(size: 9.2pt, weight: "bold", fill: rgb("#2f6fb3"), it.body))
-#let title(v, n, src) = block(below: 0.8em)[#text(size: 14pt, weight: "bold")[#v] #h(0.5em) #if n != "" [#text(size: 11pt)[#n design]] #h(1fr) #text(size: 7pt, fill: rgb("#55606b"))[sources #src]]
+PRE = """#set document(title: "TITLE", author: "AUTHOR")
+#set page(paper: "us-letter", margin: (x: 0.95in, top: 0.75in, bottom: 0.8in),
+  footer: context align(center, text(size: 10pt, counter(page).display("1"))))
+#set text(font: "Times New Roman", size: 11pt, fill: black, lang: "en")
+#set par(justify: true, leading: 0.6em, spacing: 0.75em)
+#set heading(numbering: "I.")
+#show heading.where(level: 1): it => block(above: 1.15em, below: 0.7em, width: 100%,
+  align(center, text(size: 11pt, weight: "regular", tracking: 0.04em,
+    [#if it.numbering != none [#counter(heading).display("I.") #h(0.35em)]#upper(it.body)])))
+#set list(indent: 0.6em, body-indent: 0.5em, spacing: 0.6em, marker: [•])
+#set math.equation(numbering: "(1)")
+#show math.equation: set text(size: 11pt)
+#set figure(gap: 0.6em, placement: auto)
+#set place(clearance: 1.2em)
+#set figure.caption(separator: [. ])
+#show figure.caption: set text(size: 10.5pt)
+#show figure.caption: it => block(width: 100%, align(left, it))
+#show figure.where(kind: table): set figure.caption(position: top)
+#show figure.where(kind: table): set figure(supplement: [TABLE], numbering: "I")
+#show figure.where(kind: image): set figure(supplement: [Fig.])
+#show figure.where(kind: table): set block(breakable: false)
 """
 
 
-def tier_typ(P):
-    T = P["T"]; h = P["head"]
-    s = f'#title("{h["ver"]}", "{h["name"]}", "{h["src"]}")\n'
-    s += f'#image("fig/dims_{T}.png", width: 100%)\n#v(-0.2em)\n'
-    s += "#grid(columns: (1.08fr, 1fr), column-gutter: 0.22in,\n[\n"
-    s += "== Test summary (simulated, 2-D SU2 CFD and CalculiX FEA)\n"
-    s += tbl("(auto, auto, 1fr, auto, auto)", ["p0", "Regime", "What the CFD shows", "Exit M RANS vs 1-D", "mdot vs 1-D"], P["cfd"], size="7.3pt")
-    s += "#v(0.25em)\n"
-    s += tbl("(1fr, auto, auto, auto)", ["Part and load", "Stress MPa", "Allowable MPa", "SF"], P["fea"], size="7.3pt")
-    s += f'#v(0.1em)\n#image("fig/centreline_{T}.png", width: 100%)\n'
-    s += "],\n[\n== Relevant math (this design)\n" + bl(P["math"])
-    s += "== Conclusion\n" + bl(P["concl"]) + "])\n#pagebreak()\n"
-    return s
+def typ_table(i, cap, header, rows, place="auto"):
+    n = len(header)
+    cols = "(1fr, " + ", ".join(["auto"] * (n - 1)) + ")"
+    s = f"#figure(kind: table, placement: {place}, caption: [{typ_inline(cap)}],\n  text(size: 10.5pt)[#table(columns: {cols}, stroke: none, " \
+        f"inset: (x: 6pt, y: 3.4pt), align: (x, y) => if x == 0 {{ left }} else {{ center }},\n"
+    s += "  table.hline(stroke: 0.9pt),\n  " + "".join(f"[{typ_inline(h)}]," for h in header) + "\n  table.hline(stroke: 0.5pt),\n"
+    for r in rows:
+        s += "  " + "".join(f"[{typ_inline(x)}]," for x in r) + "\n"
+    return s + "  table.hline(stroke: 0.9pt),\n)])\n"
 
 
-def p4_content():
-    r = REF; d = DC
-    goal = [f"Mach 1.7 planar C-D nozzle on compressed air, milled in 6061 with an acrylic window",
-            "Compare measured flow to 1-D isentropic and normal-shock theory across every regime"]
-    why = ["Department air supply is unknown (ASSUMPTIONS A1), so three sizes bracket the likely supplies",
-           f"S at {d['S']['flow']['design']['scfm']:.1f} scfm fits a shop compressor with a 30 gal tank, M at {d['M']['flow']['design']['scfm']:.1f} scfm needs a 60 gal receiver, L at {d['L']['flow']['design']['scfm']:.1f} scfm needs a lab supply",
-           f"All three run at the same {r['p0_design_psig']:.1f} psig design supply from a 125 psig receiver",
-           "Throat area is the only scaling parameter, everything else follows from it"]
-    eq = [
-        r"Area-Mach $A slash A^* = 1/M [2/(gamma+1) (1 + (gamma-1)/2 M^2)]^((gamma+1)/(2(gamma-1)))$ [T1]",
-        r"Isentropic $T_0 slash T = 1 + (gamma-1)/2 M^2$, $p_0 slash p = (T_0 slash T)^(gamma/(gamma-1))$ [T1]",
-        r"Choked flow $dot(m) = p_0 A^* slash sqrt(T_0) dot sqrt(gamma slash R) (2/(gamma+1))^((gamma+1)/(2(gamma-1))) = 0.0404 thin p_0 A^* slash sqrt(T_0)$ [T1]",
-        r"Normal shock $p_2 slash p_1 = 1 + (2 gamma)/(gamma+1) (M_1^2 - 1)$, $M_2^2 = (1 + (gamma-1)/2 M_1^2)/(gamma M_1^2 - (gamma-1)/2)$ [T1]",
-        r"Thrust $F = dot(m) V_e + (p_e - p_a) A_e$ [T1]",
-        r"Plate stress $sigma = beta q b^2 slash t^2$, $beta = 0.75$ long plate, simply supported [T4, Table 11.4]",
-    ]
-    assumed = [
-        ["gamma, R, T0", "1.4, 287 J/kg K, 293 K", "assumed (A8)"],
-        ["Ambient", "14.696 psia", "confirmed (A6)"],
-        ["Design Mach, supply", f"1.70, {r['p0_design_psig']:.2f} psig, receiver 125 psig max", "assumed"],
-        ["Cast acrylic", f"{ACR_ULT:.0f} MPa ult., {ACR_LT} MPa long-term [R4]", "assumed"],
-        ["Polycarbonate", "62 MPa tensile yield [R2]", "assumed"],
-        ["6061-T6", f"{AL_YIELD:.0f} MPa yield, 290 MPa UTS [R5]", "assumed"],
-        ["Haas VF-1 (2003)", "7,500 rpm cap, PDL tools", "confirmed (A2)"],
-        ["Smallest end mill", "1/8 in flat, 3/8 in flute", "assumed (A2)"],
-    ]
-    checked = [
-        "Hand calcs in design/design_calc.py, then the 1-D harness in sim/app (13 node tests pass)",
-        "2-D Euler and RANS SST in SU2 8.6, coarse and fine meshes agree within 0.02% on exit Mach",
-        "CalculiX FEA of window and block, Roark plate check. Fusion FEA dropped at Brewster's request (OPEN_ISSUES #12)",
-        "Independent reviewer agent at every stage S1 to S8, all PASS (REVIEWS.md)",
-    ]
-    s_air = d["S"]["flow"]["design"]["scfm"]
-    rec = [f"Build S first. Lowest air demand ({s_air:.1f} scfm), runs {d['S']['runtime_s']['30 gal']['adiabatic']:.0f} to {d['S']['runtime_s']['30 gal']['isothermal']:.0f} s on a 30 gal tank, simplest wedge contour, cheapest stock",
-           f"Same physics as M and L. RANS exit Mach within 0.001 across all three sizes"]
-    tS = sum(s for _, s in CYC["S"])
-    ask = [
-        f"Air. Dry air (dew point -40 C or lower) regulated to {r['p0_design_psig']:.0f} psig at {s_air:.0f} scfm or more for 20 s, 30 gal receiver or bigger at 125 psig, all parts rated 250 psi with a relief valve at 125 psig or lower",
-        f"Shop. About {mmss(tS)} of PDL Haas VF-1 time for the S part set (CAM estimate) plus setup, 6061-T6 stock 3.625 x 3.513 x 1.05 in (block) and 3.625 x 3.513 x 0.79 in (frame), 1/2 in cast acrylic 3.02 x 2.31 in, ten 1/4-20 bolts, .103 in nitrile cord",
-        f"Safety review. Proof test at 87 psig behind a polycarbonate shield, hearing protection for {DC['noise']['S eta=0.001']['SPL_1m_dB']:.0f} to {DC['noise']['S eta=0.01']['SPL_1m_dB']:.0f} dB at 1 m, quick-acting ball valve within reach",
-        "Later. Borrowed pressure transducers and a data logger for the 5 floor tap stations (plenum, converging, throat, diverging, exit)",
-        "Faculty guidance on the window fit for OPEN_ISSUES #9 and on access to a schlieren setup",
-    ]
-    return dict(goal=goal, why=why, eq=eq, assumed=assumed, checked=checked, rec=rec, ask=ask)
-
-
-def p4_typ(C, exp_rows):
-    s = '#title("Design process", "", "design/, sim/, ASSUMPTIONS.md, REVIEWS.md")\n'
-    s += "#grid(columns: (1fr, 1fr), column-gutter: 0.22in,\n[\n"
-    s += "== 1. Goal\n" + bl(C["goal"])
-    s += "== 2. Why three designs\n" + bl(C["why"])
-    s += '#image("fig/regimes.png", width: 100%)\n'
-    s += "== 3. Base equations\n" + bl(C["eq"])
-    s += "== 4. Assumed values\n" + tbl("(auto, 1fr, auto)", ["Item", "Value", "Status"], C["assumed"], size="7.3pt")
-    s += "],\n[\n"
-    s += "== 5. Expected answers (hand calc vs simulation, S / M / L)\n"
-    s += tbl("(auto, 0.8fr, 1fr, 1.25fr)", ["Quantity", "Hand calc", "Also", "Simulation"], exp_rows, size="7.2pt")
-    s += "== 6. How it was checked\n" + bl(C["checked"])
-    s += "== 7. Recommendation\n" + bl(C["rec"])
-    s += "== 8. What is needed to build S\n" + bl(C["ask"])
-    s += "== Sources\n#text(size: 6.8pt)[T1 Anderson, Modern Compressible Flow, 3rd ed. T4 Young and Budynas, Roark's Formulas, 8th ed. R2 SABIC Lexan 9034 datasheet. R4 cast acrylic product data. R5 6061-T6 minimums (ASTM B209 via secondary source). Full list in appendix/citations.md]\n"
-    s += "])\n"
-    return s
+def render_typ(abstract, index, B, refs):
+    s = PRE.replace("TITLE", TITLE).replace("AUTHOR", AUTHOR)
+    s += (f"#align(center)[#text(size: 20pt)[Design of a Mach 1.7 Planar Converging-Diverging Air Nozzle in Three Sizes]\n"
+          f"#v(0.9em)\n#text(size: 12pt)[{AUTHOR}]\n#v(0.15em)\n"
+          f"#text(size: 10.5pt, style: \"italic\")[Independent Design Project, December 2026]]\n#v(1.2em)\n")
+    s += (f"#par(justify: true)[#text(weight: \"bold\", style: \"italic\")[Abstract] #h(0.5em) {typ_inline(abstract)}]\n"
+          f"#par(justify: true)[#text(weight: \"bold\", style: \"italic\")[Index Terms] #h(0.5em) {typ_inline(index)}]\n")
+    for kind, *a in B:
+        if kind == "h":
+            s += f"\n= {a[0]}\n"
+        elif kind == "p":
+            s += f"\n#h(1em){typ_inline(a[0])}\n"
+        elif kind == "eq":
+            s += f"\n$ {a[0]} $\n"
+        elif kind == "bul":
+            s += "\n" + "".join(f"- {typ_inline(x)}\n" for x in a[0])
+        elif kind == "tbl":
+            s += "\n" + typ_table(0, *a)
+        elif kind == "fig":
+            s += f'\n#figure(image("fig/{a[0]}", width: 100%), caption: [{typ_inline(a[1])}])\n'
+    s += "\n#heading(numbering: none)[References]\n#set text(size: 10pt)\n#set par(justify: false)\n"
+    s += "#grid(columns: (2.2em, 1fr), row-gutter: 0.55em,\n"
+    for i, x in enumerate(refs, 1):
+        body = x.replace("#", "\\#")
+        s += f"  [[{i}]], [{body}],\n"
+    return s + ")\n"
 
 
 # ---------------------------------------------------------------- markdown writer
 def md_tbl(header, rows):
     s = "| " + " | ".join(header) + " |\n|" + "---|" * len(header) + "\n"
-    return s + "".join("| " + " | ".join(r) + " |\n" for r in rows)
+    return s + "".join("| " + " | ".join(md_inline(c) for c in r) + " |\n" for r in rows)
 
 
-def md_clean(x):
-    return x.replace(" slash ", "/").replace("thin ", "").replace("dot(m)", "mdot")
+def render_md(abstract, index, B, refs):
+    md = (f"# Design of a Mach 1.7 Planar Converging-Diverging Air Nozzle in Three Sizes\n\n{AUTHOR}\n\n"
+          f"Independent Design Project, December 2026\n\n"
+          f"Abstract. {md_inline(abstract)}\n\nIndex Terms. {index}\n\n")
+    sec = 0; tno = 0; fno = 0; eno = 0
+    roman = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"]
+    for kind, *a in B:
+        if kind == "h":
+            md += f"## {roman[sec]}. {a[0]}\n\n"; sec += 1
+        elif kind == "p":
+            md += md_inline(a[0]) + "\n\n"
+        elif kind == "eq":
+            eno += 1; md += f"    {a[1]}    ({eno})\n\n"
+        elif kind == "bul":
+            md += "".join(f"- {md_inline(x)}\n" for x in a[0]) + "\n"
+        elif kind == "tbl":
+            md += f"Table {roman[tno]}. {a[0]}\n\n" + md_tbl(a[1], a[2]) + "\n"; tno += 1
+        elif kind == "fig":
+            fno += 1; md += f"![Fig. {fno}](fig/{a[0]})\n\nFig. {fno}. {md_inline(a[1])}\n\n"
+    md += "## References\n\n" + "".join(f"[{i}] {x.replace('_', '')}\n\n" for i, x in enumerate(refs, 1))
+    return md
 
 
 def build():
-    pages = [tier_page(T) for T in TIERS]
-    for T in TIERS:
-        fig_dims(T); fig_centreline(T)
-    fig_regimes()
-    C = p4_content(); exp_rows = page4()
-
-    typ = PRE + "".join(tier_typ(P) for P in pages) + p4_typ(C, exp_rows)
-    (REP / "Nozzle_Report.typ").write_text(typ, encoding="utf-8")
-
-    md = f"# {TITLE}\n{AUTHOR}, {DATE}\n\n"
-    for P in pages:
-        h = P["head"]
-        md += f"## {h['ver']} {h['name']} design\nSources {h['src']}\n\n![dims](fig/dims_{P['T']}.png)\n\n### Test summary\n"
-        md += md_tbl(["p0", "Regime", "What the CFD shows", "Exit M RANS vs 1-D", "mdot vs 1-D"], P["cfd"]) + "\n"
-        md += md_tbl(["Part and load", "Stress MPa", "Allowable MPa", "SF"], P["fea"]) + "\n"
-        md += "### Relevant math\n" + "".join(f"- {md_clean(x)}\n" for x in P["math"])
-        md += "\n### Conclusion\n" + "".join(f"- {x}\n" for x in P["concl"]) + "\n"
-    md += "## Design process\n### Goal\n" + "".join(f"- {x}\n" for x in C["goal"])
-    md += "### Why three designs\n" + "".join(f"- {x}\n" for x in C["why"])
-    md += "### Base equations\n" + "".join(f"- {md_clean(x)}\n" for x in C["eq"])
-    md += "### Assumed values\n" + md_tbl(["Item", "Value", "Status"], C["assumed"])
-    md += "### Expected answers (S / M / L)\n" + md_tbl(["Quantity", "Hand calc", "Also", "Simulation"], exp_rows)
-    md += "### How it was checked\n" + "".join(f"- {x}\n" for x in C["checked"])
-    md += "### Recommendation\n" + "".join(f"- {x}\n" for x in C["rec"])
-    md += "### What is needed to build S\n" + "".join(f"- {x}\n" for x in C["ask"])
-    (REP / "Nozzle_Report.md").write_text(md, encoding="utf-8")
+    fig_walls(); fig_centreline()
+    abstract, index, B, refs = content()
+    (REP / "Nozzle_Report.typ").write_text(render_typ(abstract, index, B, refs), encoding="utf-8")
+    (REP / "Nozzle_Report.md").write_text(render_md(abstract, index, B, refs), encoding="utf-8")
+    for old in REP.glob("check/page-*.png"):
+        old.unlink()
 
     subprocess.run(["typst", "compile", "--root", str(REP), str(REP / "Nozzle_Report.typ"),
                     str(REP / "Nozzle_Report.pdf")], check=True)

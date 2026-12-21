@@ -31,3 +31,9 @@ Fixed: (1) block 125 psig row now the 2 mm run that matches block_125.json, 3 mm
 ## S7 (M) and S8 (L) round 1, 2026-12-20 ~23:20 ET: PASS (conditional on doc fixes, all applied)
 - Reviewer, a fresh Sonnet agent, checked more than 25 numbers per file against result.json, cover and block json, and sweep_1d.csv.
 - Fixes applied: S8 over-expanded -1.44 %, section 7 calibration text refreshed, Fusion not used noted (#12) plus the window thickness, block 3 mm mesh-bias caveat, and the plume peak difference from S explained as not isolated.
+
+## S9 round 1, 2026-12-20: PASS
+- Spot-checked 20+ numbers (RESULTS_S6/S7/S8, fea json, cfd result.json, design_calc_out.json, build_report.json): exit M, mdot deltas, cover and block stresses, SFs, A/A*, mdot g/s and scfm, thrust, bearing areas. All match.
+- Fixed: S bolt-clamp row now shows 36 MPa under the frame strip (SF 0.29 vs 10.3) plus 26.5 MPa land (SF 0.39); S risk bullet states both. M and L rows labelled "land" (20.8, 13.4), since S7/S8 give land values only.
+- Fixed: page 4 mass-flow row label (g/s and scfm), page 4 header wrap and heading spacing.
+- PDF rebuilt, pages re-rendered to report/check/, all 4 viewed, no overlap or clipping.
