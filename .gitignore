@@ -1,0 +1,29 @@
+# solver outputs and large binaries
+*.frd
+*.inp
+*.su2
+*.vtu
+*.dat
+*.12d
+*.cvg
+*.sta
+spooles.out
+restart_flow.csv
+*.f3d
+*.step
+*.stl
+tools/
+**/venv*/
+__pycache__/
+node_modules/
+site/_shots/
+# private / agent working files
+.claude/
+*.env
+*.log
+history.csv
+sim/cfd/**/log.txt
+HANDOFF.md
+Nozzle_Agent_Prompt.md
+QUESTIONS.md
+cam/*/*.nc

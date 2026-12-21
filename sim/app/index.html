@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mach 1.7 nozzle harness</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="geometry.js"></script>
+<script src="calibration.js"></script>
+<script src="physics.js"></script>
+<style>
+:root{--bg:#0f1419;--panel:#182029;--line:#2c3a48;--text:#e6edf3;--mute:#8b9bab;--ok:#3fb950;--warn:#d29922;--bad:#f85149;--acc:#58a6ff}
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--text)}
+header{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;gap:16px;align-items:baseline}
+header h1{font-size:18px;margin:0}header span{color:var(--mute)}
+main{display:grid;grid-template-columns:300px 1fr 360px;gap:12px;padding:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px}
+.panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:0 0 8px}
+label{display:block;margin:8px 0 2px;color:var(--mute);font-size:12px}
+input[type=range]{width:100%}select,input[type=number]{width:100%;background:#0b1015;color:var(--text);border:1px solid var(--line);border-radius:4px;padding:4px}
+.big{font-size:22px;font-weight:600}.regime{font-size:20px;font-weight:700;color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:3px 4px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}
+.sf{display:inline-block;min-width:52px;text-align:center;border-radius:4px;padding:1px 6px;font-weight:600;color:#000}
+.g{background:var(--ok)}.a{background:var(--warn)}.r{background:var(--bad)}
+.note{color:var(--mute);font-size:11px}.est{color:var(--warn);font-weight:600}
+.eq{border-bottom:1px solid var(--line);padding:6px 0;font-size:13px}.eq b{display:block;color:var(--mute);font-size:11px;font-weight:500}
+#eqs{max-height:520px;overflow:auto}
+svg text{fill:var(--text);font-size:11px}
+#fail{position:fixed;inset:0;background:rgba(40,0,0,.82);display:none;align-items:center;justify-content:center;flex-direction:column;z-index:10}
+#fail.on{display:flex}#fail h2{color:var(--bad);font-size:28px;margin:8px}#fail button{margin-top:12px;padding:6px 14px}
+.crack{stroke:#fff;stroke-width:2;fill:none;stroke-dasharray:200;stroke-dashoffset:200;animation:draw 1.2s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes bow{0%{transform:scaleY(1)}100%{transform:scaleY(1.8)}}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(40deg);opacity:0}}
+@keyframes ooze{to{transform:translateX(26px)}}
+@keyframes lift{to{transform:translateY(-22px)}}
+@keyframes streak{0%{opacity:0;transform:translateX(0)}50%{opacity:1}100%{opacity:0;transform:translateX(60px)}}
+.shockline{animation:jit .25s infinite alternate}@keyframes jit{to{transform:translateX(1.5px)}}
+.flowdash{stroke-dasharray:6 10;animation:dash 0.6s linear infinite}@keyframes dash{to{stroke-dashoffset:-16}}
+</style>
+</head>
+<body>
+<header><h1>Mach 1.7 planar nozzle: simulation harness</h1><span>1-D theory with CFD and FEA calibration hooks (sim/plan.md)</span></header>
+<main>
+<div>
+ <div class="panel"><h2>Inputs</h2>
+  <label>Design</label><select id="tier"><option>S</option><option>M</option><option>L</option></select>
+  <div id="dims" class="note"></div>
+  <label>Supply pressure: <b id="p0v"></b> psig</label><input id="p0" type="range" min="0" max="150" step="0.5" value="57.8">
+  <label>Supply temperature (K)</label><input id="T0" type="number" value="293.15" step="1">
+  <label>Ambient pressure (psia)</label><input id="pa" type="number" value="14.696" step="0.01">
+  <label>Supply humidity</label><select id="hum"><option>dryer PDP -40 C</option><option>dryer PDP -70 C</option><option>saturated at 20 C</option></select>
+  <label>Cover material</label><select id="mat"><option value="acrylic">Cast acrylic</option><option value="polycarbonate">Polycarbonate</option></select>
+  <label>Cover thickness: <b id="tv"></b> in</label><input id="t" type="range" min="0.125" max="1" step="0.0625" value="0.5">
+  <label>Bolt torque (in-lb)</label><input id="tq" type="number" value="60" step="5">
+ </div>
+ <div class="panel"><h2>Regime boundaries</h2><table id="bnd"></table></div>
+</div>
+<div>
+ <div class="panel"><h2>Flow regime</h2><div class="regime" id="regime"></div><div id="regnote" class="note"></div>
+  <svg id="noz" viewBox="0 0 900 260" width="100%"></svg></div>
+ <div class="panel"><h2>Mach number and p/p0 along the nozzle</h2><canvas id="plot" width="900" height="300" style="width:100%"></canvas>
+  <div class="note">Lines: 1-D theory. Markers: CFD points from calibration.js where available. x = 0 at the throat.</div></div>
+ <div class="panel"><h2>Virtual taps (what a tap would read if the theory is right)</h2><table id="taps"></table>
+  <div class="note">A real tap reads slightly high because of hole size [P13].</div></div>
+</div>
+<div>
+ <div class="panel"><h2>Performance</h2><table id="perf"></table><div id="cond" class="note"></div></div>
+ <div class="panel"><h2>Structural</h2><table id="str"></table><div id="strnote" class="note"></div></div>
+ <div class="panel"><h2>Equations, current values</h2><div id="eqs"></div></div>
+</div>
+</main>
+<div id="fail"><svg id="failsvg" viewBox="0 0 400 220" width="420"></svg><h2 id="failtxt"></h2><div id="failsub"></div><button onclick="dismissFail()">Back</button></div>
+<script>
+"use strict";
+const N = window.Nozzle, GEO = window.NOZZLE_GEOMETRY, CAL = window.NOZZLE_CALIBRATION || {};
+const $ = id => document.getElementById(id), PSI = N.PSI;
+let lastFail = "", dismissed = "";
+const f = (v, d = 2) => v === null || v === undefined || !isFinite(v) ? "-" : Number(v).toFixed(d);
+const sfc = v => !isFinite(v) ? '<span class="sf g">&gt;100</span>' : `<span class="sf ${v >= 2 ? "g" : v >= 1 ? "a" : "r"}">${v > 100 ? "&gt;100" : v.toFixed(2)}</span>`;
+function tex(s, el) { try { katex.render(s, el, { throwOnError: false, displayMode: false }); } catch (e) { el.textContent = s; } }
+
+function setTierDefaults() { const G = GEO[$("tier").value]; $("t").value = (G.window_t_mm / 25.4).toFixed(4); }
+function inputs() {
+  return { tier: $("tier").value, p0_psig: +$("p0").value, T0: +$("T0").value, pa_psia: +$("pa").value, humidity: $("hum").value,
+    material: $("mat").value, t_in: +$("t").value, torque_inlb: +$("tq").value };
+}
+function run() {
+  const inp = inputs(), G = GEO[inp.tier], cal = (CAL.tiers || {})[inp.tier] || {};
+  $("p0v").textContent = inp.p0_psig.toFixed(1); $("tv").textContent = inp.t_in.toFixed(3);
+  $("dims").innerHTML = `Throat ${f(G.throat_width_mm)} x ${f(G.depth_mm)} mm, exit ${f(G.exit_width_mm)} mm, A<sub>e</sub>/A* ${f(G.A_ratio_cad, 4)} (CAD)<br>
+   Converger ${f(G.L_conv_mm, 1)} mm, diverger ${f(G.L_div_mm, 1)} mm (${G.contour}), plenum ${G.plenum_mm[0]} x ${G.plenum_mm[1]} mm<br>
+   Inlet ${G.port}, window ${f(G.window_t_mm / 25.4, 3)} in, seal width ${f(G.seal_width_mm, 1)} mm, ${G.n_bolts} bolts 1/4-20`;
+  const R = N.solve(G, inp, cal); window.lastResult = R;
+  const B = R.bounds;
+  $("bnd").innerHTML = `<tr><td>Throat chokes (1st critical)</td><td>${f(B.first_critical)} psig</td></tr>
+   <tr><td>Normal shock at exit</td><td>${f(B.shock_at_exit)} psig</td></tr><tr><td>Design (p<sub>e</sub> = p<sub>a</sub>)</td><td>${f(B.design)} psig</td></tr>
+   <tr><td>Summerfield separation (p<sub>e</sub> = 0.4 p<sub>a</sub>)</td><td>${f((0.4 * inp.pa_psia) / B.r3 - inp.pa_psia)} psig</td></tr>`;
+  $("regime").textContent = R.regime.toUpperCase();
+  let note = "";
+  if (R.shock) note = `Normal shock at x = ${f(R.shock.x * 1e3)} mm, M<sub>1</sub> = ${f(R.shock.M1, 3)}, A<sub>s</sub>/A<sub>t</sub> = ${f(R.shock.As_At, 4)}. `;
+  if (R.exitWave && R.exitWave.type === "oblique shocks") note += `Lip oblique shocks: beta = ${f(R.exitWave.beta_deg, 1)} deg, jet turned inward ${f(R.exitWave.theta_deg, 1)} deg. `;
+  if (R.exitWave && R.exitWave.type === "expansion fans") note += `Lip expansion fans turn the jet ${f(R.exitWave.turn_deg, 1)} deg outward, jet M = ${f(R.exitWave.Mj, 3)}. `;
+  if (R.separation && R.separation.likely) note += `<span class="est">Separation likely near x = ${f(R.separation.x * 1e3)} mm (Summerfield estimate).</span>`;
+  $("regnote").innerHTML = note;
+  drawNozzle(G, R); drawPlot(R, cal, inp);
+  $("taps").innerHTML = "<tr><th>Tap</th><th>x (mm)</th><th>psia</th><th>psig</th><th>M</th><th>T (K)</th><th>T (C)</th></tr>" +
+    R.taps.map((t, i) => `<tr><td>${i + 1} ${t.name}</td><td>${f(t.x_mm, 1)}</td><td>${f(t.p_psia)}</td><td>${f(t.p_psig)}</td><td>${f(t.M, 3)}</td><td>${f(t.T, 1)}</td><td>${f(t.T - 273.15, 1)}</td></tr>`).join("");
+  const P = R.perf;
+  $("perf").innerHTML = `<tr><td>Mass flow</td><td>${f(P.mdot_gps)} g/s</td></tr><tr><td>Flow</td><td>${f(P.scfm, 1)} scfm</td></tr>
+   <tr><td>Exit Mach / velocity</td><td>${f(P.Me, 3)} / ${f(P.Ve, 1)} m/s</td></tr><tr><td>Exit pressure</td><td>${f(P.pe / PSI)} psia</td></tr>
+   <tr><td>Thrust</td><td>${f(P.thrust, 2)} N</td></tr><tr><td>&nbsp; momentum mdot V<sub>e</sub></td><td>${f(P.thrust_momentum)} N</td></tr>
+   <tr><td>&nbsp; pressure (p<sub>e</sub> - p<sub>a</sub>)A<sub>e</sub></td><td>${f(P.thrust_pressure)} N</td></tr>
+   <tr><td><span class="est">Wall friction (ESTIMATE)</span></td><td>${f(P.friction.force_N, 3)} N, ${f(100 * P.friction.thrust_frac, 1)} % of thrust, p<sub>0</sub> loss ${f(100 * P.friction.p0_loss_frac, 1)} %</td></tr>
+   <tr><td>Pitot in exit jet</td><td>${f(P.pitot_psig)} psig</td></tr>`;
+  const C = R.condensation;
+  $("cond").innerHTML = C.warn ? `<span class="est">Condensation warning: water vapor supersaturation ${f(C.supersat, 1)} at T<sub>min</sub> = ${f(C.T_min, 1)} K, fog in the jet is possible [P8, MK05].</span>`
+    : `No water condensation expected (supersaturation ${f(C.supersat, 3)} at T<sub>min</sub> = ${f(C.T_min, 1)} K). Air (N<sub>2</sub>/O<sub>2</sub>) condensation: ${C.air_condensation ? "possible" : "no"} [P9].`;
+  const S = R.struct;
+  $("str").innerHTML = `<tr><th>Mode</th><th>Value</th><th>SF</th><th>Fails at</th></tr>
+   <tr><td>Cover stress</td><td>${f(S.cover.sigma / 1e6)} MPa</td><td>${sfc(S.modes[0].SF)}</td><td>${pf(S.modes[0])}</td></tr>
+   <tr><td>Joint (preload vs pressure)</td><td>${f(S.bolts.Fp, 0)} N</td><td>${sfc(S.modes[1].SF)}</td><td>${pf(S.modes[1])}</td></tr>
+   <tr><td>O-ring extrusion gap</td><td>${f(S.oring.gap * 1e3, 3)} mm</td><td>${sfc(S.modes[2].SF)}</td><td>${pf(S.modes[2])}</td></tr>
+   <tr><td>Bolt load</td><td>${f(S.bolts.Fb, 0)} N</td><td>${sfc(S.modes[3].SF)}</td><td>${pf(S.modes[3])}</td></tr>
+   <tr><td>Block thread shear</td><td>${f(S.block.tau / 1e6, 1)} MPa</td><td>${sfc(S.modes[4].SF)}</td><td>${pf(S.modes[4])}</td></tr>`;
+  $("strnote").innerHTML = `Cover deflection ${f(S.cover.defl * 1e3, 3)} mm. ${S.cover.cap_ok === false ? '<span class="est">Above the 10.3 MPa long-term acrylic limit (crazing risk) [R4].</span>' : ""}
+   First failure: ${S.first ? S.first.label + " at " + f(S.first.p_fail, 1) + " psig" : "none below 2000 psig"}. Plate factor k<sub>plate</sub> = ${cal.k_plate || 1} (FEA calibration, S8). O-ring allowable gap is an approximate chart read [T7].`;
+  equations(G, inp, R);
+  const failed = S.modes.filter(m => m.failed);
+  const key = failed.map(m => m.key).join(",");
+  if (failed.length && key !== dismissed) showFail(failed[0], S); else if (!failed.length) { hideFail(); dismissed = ""; }
+}
+const pf = m => m.p_fail === null ? "&gt; 2000 psig" : f(m.p_fail, 1) + " psig";
+
+function drawNozzle(G, R) {
+  const sv = $("noz"), x = R.profile.x, w = R.profile.w, M = R.profile.M;
+  const x0 = x[0], x1 = x[x.length - 1], span = x1 - x0, W = 640, sx = v => 20 + (v - x0) / span * W;
+  const ymax = Math.max(...w) / 2, sy = v => 130 - v / ymax * 100;
+  const col = m => `hsl(${240 - Math.min(m, 2.2) / 2.2 * 240},80%,50%)`;
+  let s = `<defs><linearGradient id="mg" x1="0" x2="1">` + x.map((v, i) => `<stop offset="${((v - x0) / span).toFixed(4)}" stop-color="${col(M[i])}"/>`).join("") + `</linearGradient></defs>`;
+  const top = x.map((v, i) => `${sx(v).toFixed(1)},${sy(w[i] / 2).toFixed(1)}`).join(" "), bot = x.map((v, i) => `${sx(v).toFixed(1)},${sy(-w[i] / 2).toFixed(1)}`).reverse().join(" ");
+  s += `<polygon points="${top} ${bot}" fill="url(#mg)" stroke="#ccc"/>`;
+  s += `<line class="flowdash" x1="20" y1="130" x2="${sx(x1)}" y2="130" stroke="#fff" stroke-opacity=".5"/>`;
+  R.taps.forEach((t, i) => { const X = sx(t.x_mm * 1e-3); s += `<circle cx="${X}" cy="250" r="3" fill="#fff"/><text x="${X - 3}" y="244">${i + 1}</text><line x1="${X}" y1="${sy(-interpY(x, w, t.x_mm * 1e-3) / 2)}" x2="${X}" y2="247" stroke="#666" stroke-dasharray="2 2"/>`; });
+  if (R.shock) { const X = sx(R.shock.x), h = interpY(x, w, R.shock.x) / 2; s += `<line class="shockline" x1="${X}" y1="${sy(h)}" x2="${X}" y2="${sy(-h)}" stroke="#fff" stroke-width="3"/><text x="${X - 20}" y="${sy(h) - 6}">shock</text>`; }
+  const ex = sx(x1), he = 130 - sy(w[w.length - 1] / 2), type = R.exitWave ? R.exitWave.type : "";
+  if (type === "oblique shocks") { for (let k = 0; k < 4; k++) { const a = ex + k * 55; s += `<polyline points="${a},${130 - he} ${a + 27},130 ${a},${130 + he}" fill="none" stroke="#fff"/><polyline points="${a + 27},130 ${a + 55},${130 - he} ${a + 55},${130 + he} ${a + 27},130" fill="none" stroke="#fff" stroke-opacity=".5"/>`; } }
+  if (type === "expansion fans") { for (let k = 0; k < 5; k++) { s += `<line x1="${ex}" y1="${130 - he}" x2="${ex + 40 + k * 10}" y2="${130 - he - 10 - k * 9}" stroke="#9cf"/><line x1="${ex}" y1="${130 + he}" x2="${ex + 40 + k * 10}" y2="${130 + he + 10 + k * 9}" stroke="#9cf"/>`; } s += `<path d="M${ex},${130 - he} Q${ex + 120},${130 - he - 50} ${ex + 220},${130 - he - 20}" fill="none" stroke="#9cf" stroke-dasharray="4 3"/><path d="M${ex},${130 + he} Q${ex + 120},${130 + he + 50} ${ex + 220},${130 + he + 20}" fill="none" stroke="#9cf" stroke-dasharray="4 3"/>`; }
+  if (type === "parallel jet") s += `<rect x="${ex}" y="${130 - he}" width="220" height="${2 * he}" fill="#58a6ff" fill-opacity=".25"/>`;
+  if (type === "subsonic jet") s += `<path d="M${ex},${130 - he} L${ex + 220},${130 - he - 30} L${ex + 220},${130 + he + 30} L${ex},${130 + he}z" fill="#888" fill-opacity=".2"/>`;
+  s += `<text x="${ex + 6}" y="20">${type || ""}</text><text x="20" y="20">color = Mach (blue 0, red 2.2). Exit pattern is schematic.</text>`;
+  sv.innerHTML = s;
+}
+function interpY(xs, ys, x) { for (let i = 1; i < xs.length; i++) if (x <= xs[i]) { const t = (x - xs[i - 1]) / (xs[i] - xs[i - 1] || 1); return ys[i - 1] + t * (ys[i] - ys[i - 1]); } return ys[ys.length - 1]; }
+
+function drawPlot(R, cal, inp) {
+  const c = $("plot"), ctx = c.getContext("2d"), W = c.width, H = c.height, x = R.profile.x;
+  ctx.clearRect(0, 0, W, H);
+  const x0 = x[0], x1 = x[x.length - 1], sx = v => 50 + (v - x0) / (x1 - x0) * (W - 100), sy = v => H - 30 - v / 2.2 * (H - 50), sy2 = v => H - 30 - v * (H - 50);
+  ctx.strokeStyle = "#2c3a48"; ctx.fillStyle = "#8b9bab"; ctx.font = "11px system-ui";
+  for (let m = 0; m <= 2.2001; m += 0.5) { ctx.beginPath(); ctx.moveTo(50, sy(m)); ctx.lineTo(W - 50, sy(m)); ctx.stroke(); ctx.fillText(m.toFixed(1), 20, sy(m) + 4); ctx.fillText((m / 2.2).toFixed(2), W - 44, sy(m) + 4); }
+  ctx.fillText("M", 20, 14); ctx.fillText("p/p0", W - 44, 14);
+  for (let xm = Math.ceil(x0 * 100) / 100; xm <= x1; xm += 0.01) ctx.fillText((xm * 1e3).toFixed(0) + " mm", sx(xm) - 12, H - 10);
+  const line = (ys, fy, col) => { ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); x.forEach((v, i) => i ? ctx.lineTo(sx(v), fy(ys[i])) : ctx.moveTo(sx(v), fy(ys[i]))); ctx.stroke(); };
+  line(R.profile.M, sy, "#58a6ff"); line(R.profile.p_p0, sy2, "#f0883e");
+  ctx.fillStyle = "#58a6ff"; ctx.fillText("Mach", W - 120, 30); ctx.fillStyle = "#f0883e"; ctx.fillText("p/p0", W - 80, 30);
+  const pts = (cal.cfd || []).filter(s => Math.abs(s.p0_psig - inp.p0_psig) < 1);
+  pts.forEach(s => s.points.forEach(q => { ctx.fillStyle = "#fff"; ctx.fillRect(sx(q.x_mm * 1e-3) - 3, sy(q.M) - 3, 6, 6); if (q.p_p0 !== undefined) { ctx.fillStyle = "#f0883e"; ctx.fillRect(sx(q.x_mm * 1e-3) - 3, sy2(q.p_p0) - 3, 6, 6); } }));
+}
+
+function equations(G, inp, R) {
+  const P = R.perf, S = R.struct, pa = inp.pa_psia * PSI, p0 = R.inputs.p0, Me = P.Me, g = 1.4;
+  const L = [
+   ["Supply", `p_0 = p_{0,g} + p_a = ${f(inp.p0_psig)} + ${f(inp.pa_psia, 3)} = ${f(p0 / PSI)}\\ \\text{psia}`],
+   ["Area ratio from the CAD", `\\varepsilon = A_e/A_t = ${f(R.Ae * 1e6, 3)}/${f(R.At * 1e6, 3)} = ${f(R.eps, 4)}`],
+   ["Isentropic exit (supersonic root)", `\\frac{A}{A^*} = \\frac{1}{M}\\left[\\frac{2}{\\gamma+1}\\left(1+\\frac{\\gamma-1}{2}M^2\\right)\\right]^{\\frac{\\gamma+1}{2(\\gamma-1)}} = ${f(R.eps, 4)} \\Rightarrow M = ${f(R.bounds.Msup, 4)}`],
+   ["Regime test", `p_a/p_0 = ${f(pa / p0, 4)};\\ r_1 = ${f(R.bounds.r1, 4)},\\ r_2 = ${f(R.bounds.r2, 4)},\\ r_3 = ${f(R.bounds.r3, 4)} \\Rightarrow \\text{${R.regime}}`],
+  ];
+  if (R.shock) L.push(["Shock in the nozzle", `\\frac{p_a A_e}{p_0 A_t} = (1+0.2M_e^2)^{-3.5}\\frac{A_e}{A^*}(M_e) = ${f(pa * R.Ae / (p0 * R.At), 4)} \\Rightarrow M_e = ${f(Me, 4)},\\ \\frac{p_{02}}{p_{01}} = ${f(R.shock.p02p01, 4)} \\Rightarrow M_1 = ${f(R.shock.M1, 4)}`]);
+  if (R.exitWave && R.exitWave.type === "oblique shocks") L.push(["Lip oblique shock", `\\frac{p_a}{p_e} = ${f(R.exitWave.p_ratio, 3)} = 1+\\frac{2\\gamma}{\\gamma+1}(M_{n1}^2-1) \\Rightarrow \\beta = ${f(R.exitWave.beta_deg, 2)}^\\circ,\\ \\theta = ${f(R.exitWave.theta_deg, 2)}^\\circ`]);
+  if (R.exitWave && R.exitWave.type === "expansion fans") L.push(["Lip expansion (Prandtl-Meyer)", `\\Delta\\theta = \\nu(M_j) - \\nu(M_e) = \\nu(${f(R.exitWave.Mj, 3)}) - \\nu(${f(Me, 3)}) = ${f(R.exitWave.turn_deg, 2)}^\\circ`]);
+  L.push(
+   ["Exit state", `\\frac{T_0}{T_e} = 1+\\frac{\\gamma-1}{2}M_e^2 = ${f(N.T0T(Me), 4)} \\Rightarrow T_e = ${f(P.Te, 1)}\\ \\text{K},\\ p_e = ${f(P.pe / PSI, 3)}\\ \\text{psia}`],
+   ["Mass flow (choked)", `\\dot m = 0.0404\\,\\frac{p_0 A_t}{\\sqrt{T_0}} = 0.0404 \\cdot \\frac{${f(p0, 0)} \\cdot ${(R.At).toExponential(3)}}{\\sqrt{${f(inp.T0, 1)}}} = ${f(P.mdot_gps, 2)}\\ \\text{g/s}`],
+   ["Exit velocity", `V_e = M_e\\sqrt{\\gamma R T_e} = ${f(Me, 3)}\\sqrt{1.4 \\cdot 287 \\cdot ${f(P.Te, 1)}} = ${f(P.Ve, 1)}\\ \\text{m/s}`],
+   ["Thrust", `F = \\dot m V_e + (p_e - p_a)A_e = ${f(P.thrust_momentum, 3)} + ${f(P.thrust_pressure, 3)} = ${f(P.thrust, 3)}\\ \\text{N}`],
+   ["Pitot (Rayleigh, if supersonic)", `\\frac{p_{02}}{p_e} = \\left[\\frac{(\\gamma+1)^2M^2}{4\\gamma M^2-2(\\gamma-1)}\\right]^{\\frac{\\gamma}{\\gamma-1}}\\frac{1-\\gamma+2\\gamma M^2}{\\gamma+1} \\Rightarrow p_{02} = ${f(P.pitot_psia, 2)}\\ \\text{psia}`],
+   ["Cover plate (Roark 11.4)", `\\sigma = k\\,\\beta\\frac{q b^2}{t^2} = ${R.struct ? (S.cover.sigma / (0.75 * S.q * (G.seal_width_mm * 1e-3) ** 2 / (inp.t_in * 0.0254) ** 2)).toFixed(2) : 1} \\cdot 0.75 \\cdot \\frac{${f(S.q / 1e6, 4)} \\cdot ${f(G.seal_width_mm, 1)}^2}{${f(inp.t_in * 25.4, 2)}^2} = ${f(S.cover.sigma / 1e6, 2)}\\ \\text{MPa}`],
+   ["Bolt load", `F_p = q A_{seal} = ${f(S.q / 1e6, 4)} \\cdot ${f(G.seal_area_mm2, 0)} = ${f(S.bolts.Fp, 0)}\\ \\text{N};\\ F_i = \\frac{T}{K d} = ${f(S.bolts.Fi, 0)}\\ \\text{N}\\ (K = ${N.BOLT.K});\\ F_b = F_i + C\\frac{F_p}{n} = ${f(S.bolts.Fb, 0)}\\ \\text{N}\\ (C = ${N.BOLT.C}, \\text{Shigley ch. 8})`],
+   ["Thread strip (block)", `\\tau = \\frac{F_b}{0.5\\pi d L_e} = ${f(S.block.tau / 1e6, 1)}\\ \\text{MPa},\\ SF = \\frac{0.58 \\cdot 240}{\\tau} = ${f(S.block.SF, 2)}`]);
+  const box = $("eqs"); box.innerHTML = "";
+  L.forEach(([t, s]) => { const d = document.createElement("div"); d.className = "eq"; d.innerHTML = `<b>${t}</b><span></span>`; box.appendChild(d); tex(s, d.lastChild); });
+}
+
+function showFail(m, S) {
+  const key = S.modes.filter(x => x.failed).map(x => x.key).join(",");
+  $("fail").classList.add("on"); $("fail").dataset.mode = m.key;
+  $("failtxt").textContent = `FAILURE: ${m.label} at ${f(m.p_fail, 1)} psig`;
+  $("failsub").textContent = `Safety factor ${f(m.SF, 2)} at the current ${f(+$("p0").value, 1)} psig. Schematic animation.`;
+  if (lastFail === key) return; lastFail = key;
+  let s = `<rect x="40" y="150" width="320" height="50" fill="#777"/><rect x="150" y="150" width="100" height="14" fill="#222"/>`;
+  if (m.key === "cover") {
+    s += `<g style="transform-origin:200px 150px;animation:bow .6s forwards"><rect x="40" y="130" width="320" height="20" fill="#9cd" fill-opacity=".7"/></g>`;
+    [[70, 140, 140, 100], [70, 140, 30, 90], [330, 140, 260, 95], [330, 140, 380, 85], [200, 130, 200, 60]].forEach(([a, b, c, d]) => s += `<path class="crack" d="M${a},${b} L${(a + c) / 2 + 8},${(b + d) / 2} L${c},${d}"/>`);
+    for (let k = 0; k < 8; k++) s += `<rect x="${120 + k * 20}" y="128" width="10" height="8" fill="#9cd" style="--dx:${(k - 4) * 30}px;--dy:-${80 + k * 8}px;animation:fly 1.4s ${.6 + k * .05}s forwards"/>`;
+    s += `<circle cx="70" cy="140" r="5" fill="#333"/><circle cx="330" cy="140" r="5" fill="#333"/>`;
+  } else if (m.key === "oring") {
+    s += `<rect x="40" y="130" width="320" height="20" fill="#9cd" fill-opacity=".7" style="animation:lift 1s forwards"/><circle cx="110" cy="152" r="6" fill="#222" style="animation:ooze 1.2s forwards"/><circle cx="290" cy="152" r="6" fill="#222" style="animation:ooze 1.2s forwards"/>`;
+  } else if (m.key === "bolts" || m.key === "block") {
+    s += `<g style="animation:lift 1.2s forwards"><rect x="40" y="130" width="320" height="20" fill="#9cd" fill-opacity=".7"/><rect x="66" y="100" width="8" height="${m.key === "block" ? 80 : 60}" fill="#ccc"/><rect x="326" y="100" width="8" height="${m.key === "block" ? 80 : 60}" fill="#ccc"/></g>`;
+  } else {
+    s += `<rect x="40" y="130" width="320" height="20" fill="#9cd" fill-opacity=".7" style="animation:lift .8s forwards"/>`;
+    for (let k = 0; k < 6; k++) s += `<line x1="40" y1="${135 + k * 4}" x2="10" y2="${130 + k * 6}" stroke="#fff" style="animation:streak .8s ${k * .1}s infinite"/>`;
+  }
+  $("failsvg").innerHTML = s;
+}
+function hideFail() { $("fail").classList.remove("on"); lastFail = ""; }
+function dismissFail() { dismissed = window.lastResult.struct.modes.filter(m => m.failed).map(m => m.key).join(","); hideFail(); }
+["p0", "T0", "pa", "hum", "mat", "t", "tq"].forEach(id => $(id).addEventListener("input", run));
+$("tier").addEventListener("change", () => { setTierDefaults(); run(); });
+setTierDefaults(); run();
+</script>
+</body>
+</html>

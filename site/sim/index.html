@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Supersonic Nozzle Lab</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#cfe8ff;font:15px/1.4 "Trebuchet MS",Verdana,sans-serif;color:#123}
+h1{margin:0;padding:10px 16px;background:#1f6fb2;color:#fff;font-size:22px}
+h1 small{font-weight:normal;font-size:14px;opacity:.9;margin-left:12px}
+h1 a{float:right;color:#fff;font-size:14px;font-weight:normal}
+#wrap{display:grid;grid-template-columns:1fr 260px;gap:12px;padding:12px;max-width:1200px;margin:0 auto}
+.panel{background:#fff;border:3px solid #1f6fb2;border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.panel h2{margin:0 0 6px;font-size:15px;color:#1f6fb2;text-transform:uppercase;letter-spacing:.04em}
+canvas{display:block;width:100%;background:#f4fbff;border-radius:6px}
+#ctl{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center}
+#p0{width:100%;height:34px;accent-color:#e8590c}
+.big{font-size:34px;font-weight:bold;color:#e8590c}
+.btn,.size{font:inherit;font-weight:bold;border:3px solid #1f6fb2;background:#fff;color:#1f6fb2;border-radius:8px;padding:6px 14px;cursor:pointer;margin:2px}
+.btn:hover,.size:hover{background:#e3f1ff}
+.size.on{background:#1f6fb2;color:#fff}
+.row{display:flex;justify-content:space-between;border-bottom:1px dashed #b9d4ee;padding:5px 0}
+.row b{font-size:18px}
+#regime{font-size:20px;font-weight:bold;text-align:center;padding:8px;border-radius:8px;color:#fff;background:#888}
+#note{font-size:13px;margin-top:8px;color:#345}
+.legend{display:flex;align-items:center;gap:8px;font-size:12px;margin-top:6px}
+.bar{flex:1;height:12px;border-radius:6px;background:linear-gradient(90deg,hsl(240,85%,50%),hsl(180,85%,50%),hsl(120,85%,45%),hsl(60,90%,50%),hsl(0,85%,50%))}
+#about{font-size:12px;color:#456}
+</style>
+</head>
+<body>
+<h1>Supersonic Nozzle Lab <small>Mach 1.7 converging-diverging nozzle</small><a href="../index.html">back to project page</a></h1>
+<div id="wrap">
+  <div>
+    <div class="panel"><h2>Nozzle flow</h2><canvas id="view" width="900" height="360"></canvas>
+      <div class="legend">Particle colour = local Mach &nbsp;0<div class="bar"></div>2.2 &nbsp; White lines: shock waves</div></div>
+    <div class="panel"><h2>Supply pressure</h2>
+      <div id="ctl"><input id="p0" type="range" min="0" max="120" step="0.1" value="57.8"><div class="big"><span id="p0v">57.8</span> psig</div></div>
+      <div><button class="btn" id="play">Play</button><button class="btn" id="pause">Pause</button><button class="btn" id="reset">Reset</button><button class="btn" id="design">Set to design</button>
+      &nbsp; Size: <button class="size" data-t="S">S</button><button class="size on" data-t="M">M</button><button class="size" data-t="L">L</button></div>
+    </div>
+  </div>
+  <div>
+    <div class="panel"><h2>Mach gauge (exit)</h2><canvas id="gauge" width="240" height="150"></canvas></div>
+    <div class="panel"><h2>Readouts</h2>
+      <div class="row"><span>Exit Mach</span><b id="rMe">-</b></div>
+      <div class="row"><span>Mass flow</span><b id="rMdot">-</b></div>
+      <div class="row"><span>Exit pressure</span><b id="rPe">-</b></div>
+      <div class="row"><span>Throat</span><b id="rThroat">-</b></div>
+      <div id="regime">-</div><div id="note"></div></div>
+    <div class="panel" id="about">Physics: 1-D isentropic flow with a normal shock, calibrated to 2-D CFD (SU2) results. Particle motion is a cartoon, speeds are not to scale. Shock diamonds are schematic. Air is a perfect gas at 293 K.</div>
+  </div>
+</div>
+<script src="geometry.js"></script>
+<script src="calibration.js"></script>
+<script src="physics.js"></script>
+<script>
+"use strict";
+const N = window.Nozzle, GEO = window.NOZZLE_GEOMETRY, CAL = window.NOZZLE_CALIBRATION || {};
+const $ = id => document.getElementById(id);
+const cv = $("view"), ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+let tier = "M", R = null, G = null, running = true, parts = [], view = null;
+const MAXM = 2.2;
+const col = m => `hsl(${240 - Math.min(Math.max(m, 0), MAXM) / MAXM * 240},85%,48%)`;
+const REG = {"no flow":["NO FLOW","#777"],"subsonic":["SUBSONIC","#2b8a3e"],"shock in nozzle":["SHOCK IN NOZZLE","#c92a2a"],"over-expanded":["OVER-EXPANDED","#e8590c"],"design":["DESIGN","#1f6fb2"],"under-expanded":["UNDER-EXPANDED","#862e9c"]};
+
+function interp(xs, ys, x) { let lo = 0, hi = xs.length - 1; if (x <= xs[0]) return ys[0]; if (x >= xs[hi]) return ys[hi];
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (xs[m] > x) hi = m; else lo = m; } const t = (x - xs[lo]) / (xs[hi] - xs[lo] || 1); return ys[lo] + t * (ys[hi] - ys[lo]); }
+
+function solve() {
+  G = GEO[tier];
+  const p0 = +$("p0").value;
+  R = N.solve(G, { tier, p0_psig: p0, T0: 293.15, pa_psia: 14.696, humidity: "dryer PDP -40 C", material: "acrylic", t_in: G.window_t_mm / 25.4, torque_inlb: 60 }, (CAL.tiers || {})[tier] || {});
+  const x = R.profile.x, w = R.profile.w, x0 = x[0], x1 = x[x.length - 1];
+  const jet = Math.max(0.045, (x1 - x0) * 0.8), ymax = Math.max(...w) / 2;
+  const sc = Math.min((W - 30) / (x1 - x0 + jet), (H - 20) / (2.2 * ymax));
+  view = { x0, x1, jet, sc, ox: 10 - x0 * sc, oy: H / 2, he: w[w.length - 1] / 2 };
+}
+const SX = x => view.ox + x * view.sc, SY = y => view.oy - y * view.sc;
+
+// jet model beyond exit: returns {half, M}
+function jetAt(d) {
+  const he = view.he, Me = R.perf.Me, reg = R.regime, e = R.exitWave || {};
+  const cell = 2.6 * he;
+  if (reg === "subsonic" || reg === "shock in nozzle") { const L = d / (6 * he); return { half: he * (1 + 0.5 * d / (4 * he)), M: Me * Math.exp(-L * 0.9) }; }
+  if (reg === "design") return { half: he * (1 + 0.04 * d / he), M: Me * Math.exp(-d / (60 * he)) };
+  const ph = Math.sin(Math.PI * d / cell), decay = Math.exp(-d / (30 * he));
+  if (reg === "under-expanded") { const Mj = Math.min(e.Mj || Me, MAXM); return { half: he * (1 + 0.25 * Math.abs(Math.sin(Math.PI * d / (2 * cell))) * (Mj / Me - 0.5) + 0.04 * d / he), M: (Me + (Mj - Me) * Math.pow(Math.abs(Math.sin(Math.PI * d / (2 * cell))), 1)) * (0.4 + 0.6 * decay) }; }
+  return { half: he * (1 - 0.18 * Math.abs(Math.sin(Math.PI * d / (2 * cell))) + 0.04 * d / he), M: Me * (1 - 0.12 * Math.abs(Math.sin(Math.PI * d / (2 * cell)))) * (0.4 + 0.6 * decay) };
+}
+function profile(x) {   // local half-width and Mach at x (metres)
+  if (x <= view.x1) return { half: interp(R.profile.x, R.profile.w, x) / 2, M: interp(R.profile.x, R.profile.M, x) };
+  return jetAt(x - view.x1);
+}
+
+function spawn(atStart) {
+  const f = Math.random() * 2 - 1;
+  return { x: atStart ? view.x0 + Math.random() * (view.x1 + view.jet - view.x0) : view.x0, f, ph: Math.random() * 6.28 };
+}
+function reset() { solve(); parts = []; const n = 900; for (let i = 0; i < n; i++) parts.push(spawn(true)); update(); draw(); }
+
+function step(dt) {
+  const flow = R.regime !== "no flow", pf = Math.min(1, +$("p0").value / 8);   // low pressure = slow
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i], pr = profile(p.x), v = flow ? (0.2 + 0.22 * pr.M) * pf : 0;   // cartoon speed, fraction of view width per s
+    p.x += v * dt * (view.x1 + view.jet - view.x0) / 2.2;
+    p.ph += dt * 3;
+    if (p.x > view.x1 + view.jet) parts[i] = spawn(false);
+  }
+}
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  const x = R.profile.x, w = R.profile.w, n = x.length;
+  // nozzle walls
+  ctx.fillStyle = "#6c7a89"; ctx.strokeStyle = "#2c3e50"; ctx.lineWidth = 2;
+  const wall = sgn => { ctx.beginPath(); ctx.moveTo(SX(x[0]), SY(sgn * 1)); for (let i = 0; i < n; i++) ctx.lineTo(SX(x[i]), SY(sgn * w[i] / 2)); ctx.lineTo(SX(x[n - 1]), SY(sgn * 1)); ctx.closePath(); ctx.fill(); ctx.stroke(); };
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); wall(1); wall(-1); ctx.restore();
+  // jet region haze
+  ctx.fillStyle = "rgba(120,160,200,.08)";
+  ctx.beginPath(); for (let d = 0; d <= view.jet; d += view.jet / 40) { const j = jetAt(d); ctx.lineTo(SX(view.x1 + d), SY(j.half)); }
+  for (let d = view.jet; d >= 0; d -= view.jet / 40) { const j = jetAt(d); ctx.lineTo(SX(view.x1 + d), SY(-j.half)); } ctx.fill();
+  // particles
+  for (const p of parts) {
+    const pr = profile(p.x), y = p.f * pr.half * (p.x > view.x1 ? 1 : 0.92) + 0.0003 * Math.sin(p.ph) * (R.regime === "no flow" ? 0 : 1);
+    ctx.fillStyle = col(pr.M); ctx.beginPath(); ctx.arc(SX(p.x), SY(y), 3, 0, 6.283); ctx.fill();
+  }
+  // shock markers
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.lineCap = "round";
+  const outline = "rgba(0,0,0,.55)";
+  const line = (a, b, c, d) => { ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); };
+  if (R.shock) { const h = interp(x, w, R.shock.x) / 2; line(SX(R.shock.x), SY(h), SX(R.shock.x), SY(-h)); ctx.fillStyle = "#c92a2a"; ctx.font = "bold 14px sans-serif"; ctx.fillText("normal shock", SX(R.shock.x) - 35, SY(h) - 8); }
+  const reg = R.regime;
+  if (reg === "over-expanded" || reg === "under-expanded") {
+    const he = view.he, cell = 2.6 * he, ex = view.x1;
+    for (let k = 0; k < 4; k++) {
+      const a = ex + k * cell, b = a + cell / 2, c = a + cell;
+      if (c > view.x1 + view.jet) break;
+      const ha = jetAt(k * cell).half, hb = jetAt(k * cell + cell / 2).half;
+      const fade = 1 - k * 0.12; ctx.globalAlpha = fade;
+      if (reg === "over-expanded") { line(SX(a), SY(ha), SX(b), 0 + SY(0)); line(SX(a), SY(-ha), SX(b), SY(0)); line(SX(b), SY(0), SX(c), SY(jetAt(k * cell + cell).half)); line(SX(b), SY(0), SX(c), SY(-jetAt(k * cell + cell).half)); }
+      else { line(SX(a), SY(ha), SX(b), SY(0)); line(SX(a), SY(-ha), SX(b), SY(0)); line(SX(b), SY(0), SX(c), SY(jetAt(k * cell + cell).half)); line(SX(b), SY(0), SX(c), SY(-jetAt(k * cell + cell).half)); }
+      ctx.globalAlpha = 1;
+    }
+  }
+  ctx.fillStyle = "#123"; ctx.font = "bold 13px sans-serif"; ctx.fillText("supply", 14, 18); ctx.fillText("jet exit", SX(view.x1) - 20, H - 6);
+}
+function gauge(Me) {
+  const g = $("gauge").getContext("2d"), w = 240, h = 150, cx = 120, cy = 125, r = 95;
+  g.clearRect(0, 0, w, h); g.lineWidth = 16;
+  const A = m => Math.PI * (1 + m / MAXM);
+  [[0, 1, "#2b8a3e"], [1, 1.1, "#e8b400"], [1.1, MAXM, "#c92a2a"]].forEach(([a, b, c]) => { g.strokeStyle = c; g.beginPath(); g.arc(cx, cy, r, A(a), A(b)); g.stroke(); });
+  g.fillStyle = "#123"; g.font = "12px sans-serif"; g.textAlign = "center";
+  for (let m = 0; m <= 2.0001; m += 0.5) { const a = A(m); g.fillText(m.toFixed(1), cx + Math.cos(a) * (r - 24), cy + Math.sin(a) * (r - 24) + 4); }
+  const a = A(Math.min(Me, MAXM)); g.strokeStyle = "#123"; g.lineWidth = 4; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * (r - 6), cy + Math.sin(a) * (r - 6)); g.stroke();
+  g.fillStyle = "#123"; g.beginPath(); g.arc(cx, cy, 7, 0, 6.283); g.fill();
+  g.font = "bold 18px sans-serif"; g.fillText("M " + Me.toFixed(2), cx, cy + 22);
+}
+function update() {
+  const P = R.perf, r = REG[R.regime] || ["?", "#777"];
+  $("p0v").textContent = (+$("p0").value).toFixed(1);
+  $("rMe").textContent = P.Me.toFixed(3); $("rMdot").textContent = P.mdot_gps.toFixed(1) + " g/s";
+  $("rPe").textContent = (P.pe / N.PSI).toFixed(2) + " psia"; $("rThroat").textContent = G.throat_width_mm.toFixed(1) + " mm";
+  $("regime").textContent = r[0]; $("regime").style.background = r[1];
+  const f = v => v.toFixed(2), B = R.bounds;
+  $("note").textContent = ({ "no flow": "Supply is at ambient pressure.", "subsonic": "Throat is not choked. Flow stays subsonic (below " + f(B.first_critical) + " psig).",
+    "shock in nozzle": "Throat is choked and a normal shock sits in the diverging section (" + f(B.first_critical) + " to " + f(B.shock_at_exit) + " psig).",
+    "over-expanded": "Exit pressure is below ambient. Oblique shocks form at the lip.", "design": "Exit pressure matches ambient. The jet is nearly shock free.",
+    "under-expanded": "Exit pressure is above ambient. The jet expands outside and forms shock diamonds." })[R.regime];
+  gauge(P.Me);
+}
+$("p0").addEventListener("input", () => { solve(); update(); draw(); });
+$("play").onclick = () => running = true; $("pause").onclick = () => running = false;
+$("reset").onclick = () => { $("p0").value = 57.8; reset(); };
+$("design").onclick = () => { $("p0").value = (+(GEO[tier] && N.solve(GEO[tier], { tier, p0_psig: 57.84, T0: 293.15, pa_psia: 14.696, humidity: "dryer PDP -40 C", material: "acrylic", t_in: GEO[tier].window_t_mm / 25.4, torque_inlb: 60 }, {}).bounds.design)).toFixed(1); solve(); update(); draw(); };
+document.querySelectorAll(".size").forEach(b => b.onclick = () => { tier = b.dataset.t; document.querySelectorAll(".size").forEach(o => o.classList.toggle("on", o === b)); reset(); });
+let last = performance.now();
+function loop(t) { const dt = Math.min(0.05, (t - last) / 1000); last = t; if (running) { step(dt); draw(); } requestAnimationFrame(loop); }
+reset(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

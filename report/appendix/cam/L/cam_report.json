@@ -1,0 +1,122 @@
+{
+ "tier": "L",
+ "gen_s": 48.0,
+ "setups": [
+  {
+   "name": "Block_L top",
+   "ops": [
+    {
+     "name": "1 face top",
+     "status": "ok"
+    },
+    {
+     "name": "2 rough outside + plenum (1 in)",
+     "status": "ok"
+    },
+    {
+     "name": "3 rest rough channel (3/16)",
+     "status": "ok"
+    },
+    {
+     "name": "4 rest rough throat + diverger (1/8)",
+     "status": "ok"
+    },
+    {
+     "name": "5 finish channel floor (1/8)",
+     "status": "ok"
+    },
+    {
+     "name": "6 finish channel walls + O-ring groove (1/8)",
+     "status": "ok"
+    },
+    {
+     "name": "7 finish outside profile (1 in)",
+     "status": "ok"
+    },
+    {
+     "name": "8 spot bolt holes",
+     "status": "ok"
+    },
+    {
+     "name": "9 drill #7 bolt holes",
+     "status": "ok"
+    },
+    {
+     "name": "10 rigid tap 1/4-20",
+     "status": "ok"
+    },
+    {
+     "name": "11 drill inlet 1/2 NPT tap drill",
+     "status": "ok"
+    }
+   ],
+   "posted": true
+  },
+  {
+   "name": "Block_L bottom",
+   "ops": [
+    {
+     "name": "1 face off 0.30 in grip to size",
+     "status": "ok"
+    }
+   ],
+   "posted": true
+  },
+  {
+   "name": "Frame_L underside",
+   "ops": [
+    {
+     "name": "1 face underside",
+     "status": "ok"
+    },
+    {
+     "name": "2 rough pocket + opening + outside (3/8)",
+     "status": "ok"
+    },
+    {
+     "name": "3 rest corners R3.5 (3/16)",
+     "status": "ok"
+    },
+    {
+     "name": "4 finish pocket floor (3/8)",
+     "status": "ok"
+    },
+    {
+     "name": "5 finish walls (3/16)",
+     "status": "ok"
+    },
+    {
+     "name": "6 spot clearance holes",
+     "status": "ok"
+    },
+    {
+     "name": "7 drill F clearance",
+     "status": "ok"
+    }
+   ],
+   "posted": true
+  },
+  {
+   "name": "Frame_L top",
+   "ops": [
+    {
+     "name": "1 face off 0.30 in grip to size (2)",
+     "status": "ok"
+    }
+   ],
+   "posted": true
+  },
+  {
+   "name": "Window_L acrylic",
+   "ops": [
+    {
+     "name": "1 profile acrylic window (3/8, 2 passes)",
+     "status": "ok"
+    }
+   ],
+   "posted": true
+  }
+ ],
+ "log": [],
+ "post": "C:\\Users/digge/AppData/Local/Autodesk/webdeploy/production/39e8a3d5e919c70b05ef3ebfe9c6bfc8d9ee001e/Api/Python/packages\\adsk\\..\\..\\..\\..\\Applications\\CAM360\\Data\\Posts\\haas.cps"
+}

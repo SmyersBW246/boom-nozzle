@@ -1,0 +1,190 @@
+## Reference (gamma 1.4, T0 293 K, pa 14.696 psia)
+- A_Astar: 1.338
+- p0_over_pe: 4.936
+- T0_over_Te: 1.578
+- Te_K: 185.7
+- Ve: 464.3
+- nu_deg: 17.81
+- theta_max_MLN_deg: 8.905
+- p0_design_psia: 72.54
+- p0_design_psig: 57.84
+- p0_shock_exit_psig: 7.937
+- p0_first_crit_psig: 2.75
+- M_sub: 0.5012
+- p2p1: 3.205
+- M2: 0.6405
+- p02p01: 0.8557
+- p0_summerfield_psig: 14.32
+- C_mdot: 0.04042
+- MLN_exit_halfheight_over_throat_halfheight: 1.338
+- MLN_length_over_throat_halfheight: 3.197
+- MLN_exit_ratio_error_pct: -0.004233
+
+## Tier S
+- h_t: 4
+- d: 6
+- contour: wedge
+- div_half: 8
+- port: 1/4 NPT
+- port_id: 9.25
+- A_star_mm2: 24
+- h_exit_mm: 5.35
+- throat_radius_mm: 8
+- tool_ok: True
+- min_tool_note: 1/8 in EM, 3/8 in flute
+- L_div_mm: 5.364
+- divergence_factor: 0.9968
+- plenum_width_mm: 28
+- plenum_M: 0.08301
+- plenum_length_mm: 30
+- conv_half_angle_deg: 30
+- L_conv_mm: 22.93
+- port_A_over_Astar: 2.8
+- port_M: 0.2123
+- flow:
+  - 40 psig: p0_psig=40, mdot_gps=21.37, scfm=37.6, thrust_N=9.091, pe_psia=11.08
+  - design: p0_psig=57.84, mdot_gps=28.34, scfm=49.87, thrust_N=13.12, pe_psia=14.7
+  - 100 psig: p0_psig=100, mdot_gps=44.82, scfm=78.85, thrust_N=22.63, pe_psia=23.24
+  - 125 psig (max): p0_psig=125, mdot_gps=54.58, scfm=96.03
+- runtime_s:
+  - 60 gal: isothermal=40.84, adiabatic=31.51
+  - 30 gal: isothermal=20.42, adiabatic=15.75
+- Re_throat_per_mm: 7.528e+04
+- BL:
+  - H=1.3: dstar_throat_mm=0.06354, dstar_exit_mm=0.08205, AR_eff=1.331, Me_eff=1.693
+  - H=2.5: dstar_throat_mm=0.1222, dstar_exit_mm=0.1578, AR_eff=1.324, Me_eff=1.685
+- seal_width_b_mm: 38
+- cover:
+  - acrylic (cast PMMA) 0.25 in: sigma_SS_MPa=23.15, sigma_clamped_MPa=15.43, SF_vs_strength=2.981, within_longterm_cap=False, defl_mm=0.3616, defl_pct_depth=6.027, PASS=False
+  - acrylic (cast PMMA) 0.375 in: sigma_SS_MPa=10.29, sigma_clamped_MPa=6.859, SF_vs_strength=6.707, within_longterm_cap=True, defl_mm=0.1071, defl_pct_depth=1.786, PASS=True
+  - acrylic (cast PMMA) 0.5 in: sigma_SS_MPa=5.787, sigma_clamped_MPa=3.858, SF_vs_strength=11.92, within_longterm_cap=True, defl_mm=0.0452, defl_pct_depth=0.7534, PASS=True
+  - acrylic (cast PMMA) 0.75 in: sigma_SS_MPa=2.572, sigma_clamped_MPa=1.715, SF_vs_strength=26.83, within_longterm_cap=True, defl_mm=0.01339, defl_pct_depth=0.2232, PASS=True
+  - polycarbonate (Lexan 9034) 0.25 in: sigma_SS_MPa=23.15, sigma_clamped_MPa=15.43, SF_vs_strength=2.683, within_longterm_cap=None, defl_mm=0.4192, defl_pct_depth=6.987, PASS=False
+  - polycarbonate (Lexan 9034) 0.375 in: sigma_SS_MPa=10.29, sigma_clamped_MPa=6.859, SF_vs_strength=6.036, within_longterm_cap=None, defl_mm=0.1242, defl_pct_depth=2.07, PASS=True
+  - polycarbonate (Lexan 9034) 0.5 in: sigma_SS_MPa=5.787, sigma_clamped_MPa=3.858, SF_vs_strength=10.73, within_longterm_cap=None, defl_mm=0.0524, defl_pct_depth=0.8734, PASS=True
+  - polycarbonate (Lexan 9034) 0.75 in: sigma_SS_MPa=2.572, sigma_clamped_MPa=1.715, SF_vs_strength=24.14, within_longterm_cap=None, defl_mm=0.01553, defl_pct_depth=0.2588, PASS=True
+- seal_area_mm2: 2975
+- pressure_force_N: 2564
+- bolts:
+  - n: 10
+  - size: 1/4-20 UNC gr5
+  - load_per_bolt_N: 256.4
+  - proof_N: 1.202e+04
+  - SF_proof: 46.89
+
+## Tier M
+- h_t: 5
+- d: 8
+- contour: MOC
+- div_half: None
+- port: 3/8 NPT
+- port_id: 12.5
+- A_star_mm2: 40
+- h_exit_mm: 6.688
+- throat_radius_mm: 10
+- tool_ok: True
+- min_tool_note: 1/8 in EM, 3/8 in flute
+- L_div_mm: 7.992
+- divergence_factor: 1
+- plenum_width_mm: 35
+- plenum_M: 0.08301
+- plenum_length_mm: 35
+- conv_half_angle_deg: 30
+- L_conv_mm: 28.66
+- port_A_over_Astar: 3.068
+- port_M: 0.1929
+- flow:
+  - 40 psig: p0_psig=40, mdot_gps=35.62, scfm=62.67, thrust_N=15.21, pe_psia=11.08
+  - design: p0_psig=57.84, mdot_gps=47.24, scfm=83.11, thrust_N=21.93, pe_psia=14.7
+  - 100 psig: p0_psig=100, mdot_gps=74.69, scfm=131.4, thrust_N=37.83, pe_psia=23.24
+  - 125 psig (max): p0_psig=125, mdot_gps=90.97, scfm=160.1
+- runtime_s:
+  - 60 gal: isothermal=24.5, adiabatic=18.9
+  - 30 gal: isothermal=12.25, adiabatic=9.452
+- Re_throat_per_mm: 7.528e+04
+- BL:
+  - H=1.3: dstar_throat_mm=0.07595, dstar_exit_mm=0.1009, AR_eff=1.329, Me_eff=1.691
+  - H=2.5: dstar_throat_mm=0.1461, dstar_exit_mm=0.1941, AR_eff=1.321, Me_eff=1.683
+- seal_width_b_mm: 45
+- cover:
+  - acrylic (cast PMMA) 0.25 in: sigma_SS_MPa=32.46, sigma_clamped_MPa=21.64, SF_vs_strength=2.126, within_longterm_cap=False, defl_mm=0.7111, defl_pct_depth=8.889, PASS=False
+  - acrylic (cast PMMA) 0.375 in: sigma_SS_MPa=14.43, sigma_clamped_MPa=9.618, SF_vs_strength=4.783, within_longterm_cap=False, defl_mm=0.2107, defl_pct_depth=2.634, PASS=False
+  - acrylic (cast PMMA) 0.5 in: sigma_SS_MPa=8.115, sigma_clamped_MPa=5.41, SF_vs_strength=8.502, within_longterm_cap=True, defl_mm=0.08889, defl_pct_depth=1.111, PASS=True
+  - acrylic (cast PMMA) 0.75 in: sigma_SS_MPa=3.607, sigma_clamped_MPa=2.405, SF_vs_strength=19.13, within_longterm_cap=True, defl_mm=0.02634, defl_pct_depth=0.3292, PASS=True
+  - polycarbonate (Lexan 9034) 0.25 in: sigma_SS_MPa=32.46, sigma_clamped_MPa=21.64, SF_vs_strength=1.913, within_longterm_cap=None, defl_mm=0.8244, defl_pct_depth=10.31, PASS=False
+  - polycarbonate (Lexan 9034) 0.375 in: sigma_SS_MPa=14.43, sigma_clamped_MPa=9.618, SF_vs_strength=4.304, within_longterm_cap=None, defl_mm=0.2443, defl_pct_depth=3.053, PASS=True
+  - polycarbonate (Lexan 9034) 0.5 in: sigma_SS_MPa=8.115, sigma_clamped_MPa=5.41, SF_vs_strength=7.652, within_longterm_cap=None, defl_mm=0.1031, defl_pct_depth=1.288, PASS=True
+  - polycarbonate (Lexan 9034) 0.75 in: sigma_SS_MPa=3.607, sigma_clamped_MPa=2.405, SF_vs_strength=17.22, within_longterm_cap=None, defl_mm=0.03053, defl_pct_depth=0.3817, PASS=True
+- seal_area_mm2: 4124
+- pressure_force_N: 3555
+- bolts:
+  - n: 10
+  - size: 1/4-20 UNC gr5
+  - load_per_bolt_N: 355.5
+  - proof_N: 1.202e+04
+  - SF_proof: 33.83
+
+## Tier L
+- h_t: 7
+- d: 9
+- contour: MOC
+- div_half: None
+- port: 1/2 NPT
+- port_id: 15.8
+- A_star_mm2: 63
+- h_exit_mm: 9.363
+- throat_radius_mm: 14
+- tool_ok: True
+- min_tool_note: 1/4 in EM (assumed 3/4 in flute) at throat; 1/8 in not needed
+- L_div_mm: 11.19
+- divergence_factor: 1
+- plenum_width_mm: 49
+- plenum_M: 0.08301
+- plenum_length_mm: 45
+- conv_half_angle_deg: 30
+- L_conv_mm: 40.12
+- port_A_over_Astar: 3.112
+- port_M: 0.19
+- flow:
+  - 40 psig: p0_psig=40, mdot_gps=56.1, scfm=98.7, thrust_N=23.95, pe_psia=11.08
+  - design: p0_psig=57.84, mdot_gps=74.4, scfm=130.9, thrust_N=34.55, pe_psia=14.7
+  - 100 psig: p0_psig=100, mdot_gps=117.6, scfm=207, thrust_N=59.59, pe_psia=23.24
+  - 125 psig (max): p0_psig=125, mdot_gps=143.3, scfm=252.1
+- runtime_s:
+  - 60 gal: isothermal=15.56, adiabatic=12
+  - 30 gal: isothermal=7.779, adiabatic=6.001
+- Re_throat_per_mm: 7.528e+04
+- BL:
+  - H=1.3: dstar_throat_mm=0.09941, dstar_exit_mm=0.1321, AR_eff=1.328, Me_eff=1.69
+  - H=2.5: dstar_throat_mm=0.1912, dstar_exit_mm=0.2541, AR_eff=1.319, Me_eff=1.68
+- seal_width_b_mm: 59
+- cover:
+  - acrylic (cast PMMA) 0.25 in: sigma_SS_MPa=55.8, sigma_clamped_MPa=37.2, SF_vs_strength=1.237, within_longterm_cap=False, defl_mm=2.101, defl_pct_depth=23.35, PASS=False
+  - acrylic (cast PMMA) 0.375 in: sigma_SS_MPa=24.8, sigma_clamped_MPa=16.53, SF_vs_strength=2.782, within_longterm_cap=False, defl_mm=0.6226, defl_pct_depth=6.918, PASS=False
+  - acrylic (cast PMMA) 0.5 in: sigma_SS_MPa=13.95, sigma_clamped_MPa=9.3, SF_vs_strength=4.946, within_longterm_cap=False, defl_mm=0.2627, defl_pct_depth=2.919, PASS=False
+  - acrylic (cast PMMA) 0.75 in: sigma_SS_MPa=6.2, sigma_clamped_MPa=4.133, SF_vs_strength=11.13, within_longterm_cap=True, defl_mm=0.07783, defl_pct_depth=0.8648, PASS=True
+  - polycarbonate (Lexan 9034) 0.25 in: sigma_SS_MPa=55.8, sigma_clamped_MPa=37.2, SF_vs_strength=1.113, within_longterm_cap=None, defl_mm=2.436, defl_pct_depth=27.07, PASS=False
+  - polycarbonate (Lexan 9034) 0.375 in: sigma_SS_MPa=24.8, sigma_clamped_MPa=16.53, SF_vs_strength=2.504, within_longterm_cap=None, defl_mm=0.7218, defl_pct_depth=8.02, PASS=False
+  - polycarbonate (Lexan 9034) 0.5 in: sigma_SS_MPa=13.95, sigma_clamped_MPa=9.3, SF_vs_strength=4.451, within_longterm_cap=None, defl_mm=0.3045, defl_pct_depth=3.384, PASS=True
+  - polycarbonate (Lexan 9034) 0.75 in: sigma_SS_MPa=6.2, sigma_clamped_MPa=4.133, SF_vs_strength=10.02, within_longterm_cap=None, defl_mm=0.09023, defl_pct_depth=1.003, PASS=True
+- seal_area_mm2: 6862
+- pressure_force_N: 5914
+- bolts:
+  - n: 10
+  - size: 1/4-20 UNC gr5
+  - load_per_bolt_N: 591.4
+  - proof_N: 1.202e+04
+  - SF_proof: 20.33
+
+## Condensation
+- saturated at 20 C: pv_line_Pa=2339, specific_humidity=0.002909, supersat_exit=3.102e+04, heat_release_frac_of_cpT0=0.02798
+- dryer PDP -40 C: pv_line_Pa=12.84, specific_humidity=1.597e-05, supersat_exit=170.3, heat_release_frac_of_cpT0=0.0001536
+- dryer PDP -70 C: pv_line_Pa=0.2619, specific_humidity=3.257e-07, supersat_exit=3.472, heat_release_frac_of_cpT0=3.131e-06
+
+## Noise (estimate)
+- S eta=0.001: jet_power_W=3056, Lw_dB=124.9, SPL_1m_dB=113.9, SPL_3m_dB=104.3
+- S eta=0.01: jet_power_W=3056, Lw_dB=134.9, SPL_1m_dB=123.9, SPL_3m_dB=114.3
+- M eta=0.001: jet_power_W=5093, Lw_dB=127.1, SPL_1m_dB=116.1, SPL_3m_dB=106.5
+- M eta=0.01: jet_power_W=5093, Lw_dB=137.1, SPL_1m_dB=126.1, SPL_3m_dB=116.5
+- L eta=0.001: jet_power_W=8021, Lw_dB=129, SPL_1m_dB=118.1, SPL_3m_dB=108.5
+- L eta=0.01: jet_power_W=8021, Lw_dB=139, SPL_1m_dB=128.1, SPL_3m_dB=118.5

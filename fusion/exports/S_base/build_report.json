@@ -1,0 +1,173 @@
+{
+ "tier": "S",
+ "tag": "base",
+ "params": {
+  "conv_half": 30.0,
+  "plenum_fillet": 4.0,
+  "seal_offset": 5.0,
+  "groove_w": 3.175,
+  "window_corner_r": 3.0,
+  "pocket_corner_r": 3.5,
+  "groove_depth": 1.9557999999999998,
+  "groove_corner_r": 7.848599999999999,
+  "window_margin": 4.0,
+  "window_clear": 0.5,
+  "frame_gap": 0.25,
+  "frame_over": 6.35,
+  "view_margin": 2.0,
+  "bolt_clear_d": 6.5278,
+  "bolt_tap_d": 5.1054,
+  "bolt_tap_depth": 15.239999999999998,
+  "bolt_head_r": 4.762499999999999,
+  "edge_wall": 2.0,
+  "edge_margin": 8.0,
+  "upstream_wall": 8.0,
+  "tap_d": 0.8,
+  "tap_cb_d": 1.6,
+  "tap_land": 1.5,
+  "throat_width": 4.0,
+  "depth": 6.0,
+  "contour": "wedge",
+  "div_half": 8.0,
+  "port": "1/4 NPT",
+  "port_drill": 11.112499999999999,
+  "window_t": 12.7,
+  "block_h": 25.4,
+  "area_ratio": 1.3376063970588237
+ },
+ "checks": {
+  "A_Astar_err_pct": -0.026267225360765423,
+  "A_Astar_within_1pct": true,
+  "throat_ok": true,
+  "oring_squeeze_pct": 25.24271844660194,
+  "parker_dc42": true,
+  "groove_inside_corner_r_mm": 7.848599999999999,
+  "groove_corner_ok": true,
+  "bolt_edge_to_window_pocket_mm": 3.4985999999999993,
+  "bolt_edge_to_channel_mm": 16.8848,
+  "bolts_clear": true,
+  "taps_suppressed": true,
+  "design_healthy": true
+ },
+ "warnings": [],
+ "layout": {
+  "xe": 5.363803166979236,
+  "ye": 2.6752127941176473,
+  "x0": -52.928203230275514,
+  "x_c1": -22.928203230275514,
+  "wp": 28.0,
+  "lp": 30.0,
+  "yt": 2.0,
+  "rc": 8.0,
+  "L_conv": 22.928203230275514,
+  "block": [
+   -80.36570323027551,
+   5.363803166979236,
+   -41.4375,
+   41.4375
+  ],
+  "window": [
+   -65.10320323027551,
+   5.363803166979236,
+   -26.175,
+   26.175
+  ],
+  "groove_inner_half": 19.0,
+  "bolts": [
+   [
+    -2.6361968330207644,
+    33.4375
+   ],
+   [
+    -2.6361968330207644,
+    -33.4375
+   ],
+   [
+    -22.958532298772347,
+    33.4375
+   ],
+   [
+    -22.958532298772347,
+    -33.4375
+   ],
+   [
+    -43.280867764523926,
+    33.4375
+   ],
+   [
+    -43.280867764523926,
+    -33.4375
+   ],
+   [
+    -63.60320323027551,
+    33.4375
+   ],
+   [
+    -63.60320323027551,
+    -33.4375
+   ],
+   [
+    -72.36570323027551,
+    13.0875
+   ],
+   [
+    -72.36570323027551,
+    -13.0875
+   ]
+  ]
+ },
+ "debug_channel_profiles": [
+  1210.266
+ ],
+ "pressure_taps": [
+  {
+   "name": "plenum",
+   "x_mm": -45.428203230275514,
+   "suppressed": true
+  },
+  {
+   "name": "conv_mid",
+   "x_mm": -11.464101615137757,
+   "suppressed": true
+  },
+  {
+   "name": "throat",
+   "x_mm": 0.0,
+   "suppressed": true
+  },
+  {
+   "name": "div_mid",
+   "x_mm": 2.681901583489618,
+   "suppressed": true
+  },
+  {
+   "name": "exit",
+   "x_mm": 4.363803166979236,
+   "suppressed": true
+  }
+ ],
+ "debug_width_samples": {
+  "-3.0": 5.167603025808674,
+  "-1.0": 4.125492133612456,
+  "-0.2": 4.0050007814942346,
+  "0.0": 3.999999999999999,
+  "0.2": 4.0050007814942346,
+  "1.0": 4.125492133612454,
+  "3.0": 4.686003847916458,
+  "6.0": null
+ },
+ "debug_depth_samples": {
+  "-3.0": 6.000000000000001,
+  "0.0": 6.000000000000001,
+  "1.0": 6.000000000000001,
+  "3.0": 6.000000000000001
+ },
+ "measured": {
+  "throat_width": 3.999999999999999,
+  "throat_depth": 6.000000000000001,
+  "exit_width": 5.349020179888271,
+  "exit_depth": 6.000000000000001,
+  "A_Astar": 1.3372550449720682
+ },
+ "PASS": true
+}

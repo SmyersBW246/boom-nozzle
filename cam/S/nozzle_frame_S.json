@@ -1,0 +1,53 @@
+{
+ "id": "nozzle_frame_S",
+ "name": "Window frame S (6061)",
+ "material_id": "6061-T6",
+ "stock": {
+  "x": 3.625,
+  "y": 3.513,
+  "z": 0.79,
+  "finished": "3.3752 x 3.2628 x 0.7402"
+ },
+ "provenance": "boom-nozzle S3 build_report.json; features entered by hand for the planner (S4).",
+ "features": [
+  {
+   "id": "F1",
+   "type": "face",
+   "depth": 0.025
+  },
+  {
+   "id": "PR1",
+   "type": "profile",
+   "depth": 0.7402,
+   "side_stock": 0.125
+  },
+  {
+   "id": "P1",
+   "type": "pocket",
+   "depth": 0.4902,
+   "width": 2.1004,
+   "length": 2.794,
+   "min_corner_radius": 0.1378,
+   "note": "window pocket, machined from the underside, open at the exit end"
+  },
+  {
+   "id": "P2",
+   "type": "pocket",
+   "depth": 0.7402,
+   "width": 1.2598,
+   "length": 2.3737,
+   "min_corner_radius": 0.1378,
+   "note": "view opening through"
+  },
+  {
+   "id": "H1",
+   "type": "hole",
+   "count": 10,
+   "diameter": 0.257,
+   "depth": 0.7402,
+   "through": true,
+   "hole_kind": "clearance",
+   "note": "1/4-20 clearance, F drill"
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "steps": [
+  "geometry, faces=8"
+ ],
+ "material": "Acrylic",
+ "mat_props": {
+  "Young's Modulus": 2740000.0,
+  "Poisson's Ratio": 0.355,
+  "Tensile Strength": 79800.0
+ },
+ "active_product": null,
+ "active_ws": "SimulationEnvironment",
+ "error": "Traceback (most recent call last):\n  File \"C:/Users/digge/Brewster Files/Claude_Code_FILEHUB/boom-nozzle/fusion/fea_cover/fea_cover.py\", line 60, in run\n    out[\"products\"] = [doc.products.item(i).productType for i in range(doc.products.count)]\n                       ~~~~~~~~~~~~~~~~~^^^\n  File \"C:\\Users/digge/AppData/Local/Autodesk/webdeploy/production/39e8a3d5e919c70b05ef3ebfe9c6bfc8d9ee001e/Api/Python/packages\\adsk\\core.py\", line 20579, in item\n    return _core.Products_item(self, index)\n           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^\nRuntimeError: 2 : InternalValidationError : res\n"
+}

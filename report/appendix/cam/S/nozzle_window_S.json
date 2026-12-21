@@ -1,0 +1,21 @@
+{
+ "id": "nozzle_window_S",
+ "name": "Window S (acrylic)",
+ "material_id": "acrylic",
+ "stock": {
+  "x": 3.024,
+  "y": 2.311,
+  "z": 0.5,
+  "finished": "2.7743 x 2.061 x 0.5"
+ },
+ "provenance": "boom-nozzle S3 build_report.json; features entered by hand for the planner (S4).",
+ "features": [
+  {
+   "id": "PR1",
+   "type": "profile",
+   "depth": 0.5,
+   "side_stock": 0.125,
+   "note": "outside profile; sheet thickness used as is (no facing, keeps the cast surface clear)"
+  }
+ ]
+}

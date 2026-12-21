@@ -1,0 +1,21 @@
+{
+ "id": "nozzle_window_L",
+ "name": "Window L (acrylic)",
+ "material_id": "acrylic",
+ "stock": {
+  "x": 4.521,
+  "y": 3.138,
+  "z": 0.75,
+  "finished": "4.2712 x 2.8878 x 0.75"
+ },
+ "provenance": "boom-nozzle S3 build_report.json; features entered by hand for the planner (S4).",
+ "features": [
+  {
+   "id": "PR1",
+   "type": "profile",
+   "depth": 0.75,
+   "side_stock": 0.125,
+   "note": "outside profile; sheet thickness used as is (no facing, keeps the cast surface clear)"
+  }
+ ]
+}

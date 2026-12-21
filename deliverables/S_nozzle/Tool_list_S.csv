@@ -1,0 +1,11 @@
+T,Tool,Source,Used for
+1,"LAB-TUT-FM3, 3 in face mill",PDL crib,"Facing, all face-offs"
+2,"LAB-TUT-EM1, 1 in flat",PDL crib,Block rough and finish outline
+3,3/8 in flat (EM3-8),PDL crib,"Frame rough and floor finish, window outline"
+4,"LAB-TUT-EM3-16, 3/16 in flat",PDL crib,"Channel and frame corner rest rough, frame walls"
+5,"1/8 in flat, 3/8 in flute",A2 default,"Throat and diverger rest rough, channel floor and walls, O-ring groove"
+6,"LAB-TUT-CD3, 1/4 in 90 deg spot drill",PDL crib,Spot all holes
+7,#7 drill (0.201 in),"Catalog, TOOL-11",1/4-20 tap drill
+8,1/4-20 tap (TP-1420),"Catalog, TOOL-11","Rigid tap, block"
+9,"Inlet tap drill, 7/16 in (S), 37/64 in (M), 23/32 in (L)","Catalog, TOOL-11",NPT tap drill
+10,F drill (0.257 in),"Catalog, TOOL-11",Frame clearance holes
