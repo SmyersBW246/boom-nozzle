@@ -73,14 +73,14 @@ footer{color:var(--mute);text-align:center;padding:32px;border-top:1px solid var
 <div class="grid">
   <figure><img src="img/nozzle_block_L.png" alt="Large nozzle block on its own with the flow channel visible" loading="lazy"><figcaption>Size L block with the window and frame removed, so the channel is visible. Air enters the pocket, squeezes through the throat and spreads out to the exit.</figcaption></figure>
   <figure><img src="img/nozzle_assembly_L.png" alt="Full large nozzle assembly" loading="lazy"><figcaption>Size L fully assembled. The clear window (shown see-through) sits over the channel under the aluminum frame.</figcaption></figure>
-  <figure><img src="img/cad_iso_S.png" alt="CAD model of nozzle S" loading="lazy"><figcaption>Size S. Ten 1/4-20 bolts hold a 6061-T6 frame over the acrylic window. The window sits in a clearance pocket and is sealed by an O-ring.</figcaption></figure>
+  <figure><img src="img/cad_iso_S.png" alt="CAD model of nozzle S" loading="lazy"><figcaption>Size S. Ten 1/4-20 bolts pull a 6061-T6 frame down onto the aluminum block. The acrylic window sits in a pocket 0.075 mm deeper than the window is thick, so the bolts don't squeeze it, and an O-ring seals it.</figcaption></figure>
   <figure><img src="img/cad_iso_M.png" alt="CAD model of nozzle M" loading="lazy"><figcaption>Size M. Same layout with a larger inlet chamber (35 x 35 mm) and a 3/8 NPT inlet.</figcaption></figure>
   <figure><img src="img/cad_iso_L.png" alt="CAD model of nozzle L" loading="lazy"><figcaption>Size L. Inlet chamber 49 x 45 mm, 1/2 NPT inlet, 3/4 in window, and a 1/4 in end mill for the largest features.</figcaption></figure>
 </div>
 
 <h2 id="cam">CAM for a Haas VF-1</h2>
-<p class="lede">Five setups per size (block top, block bottom, frame underside, frame top, window), post-processed to Haas G-code with 21 operations per size.</p>
-<figure><img src="img/toolpaths_L.png" alt="Toolpaths for nozzle L" loading="lazy"><figcaption>Size L toolpaths as the example, the other sizes use the same five programs. 298,949 cutting moves. Stock is 5.122 x 4.34 x 1.3 in.</figcaption></figure>
+<p class="lede">Five setups per size (block top, block bottom, frame underside, frame top, window), post-processed to Haas G-code with 22 operations per size. The three main programs for each size (block top, frame underside, window) were played back on a height map and match the CAD model within 0.004 in. That check also found two faults in the December 20 programs, where the frame underside was cut from the wrong side and the O-ring groove was never cut. Both are fixed, so don't use a copy downloaded before December 22. Tool holder collisions are not simulated yet, and nothing has been cut.</p>
+<figure><img src="img/toolpaths_L.png" alt="Toolpaths for nozzle L" loading="lazy"><figcaption>Size L toolpaths as the example, the other sizes use the same five programs. 317,867 cutting moves. Stock is 5.122 x 4.34 x 1.3 in.</figcaption></figure>
 
 <h2 id="cfd">Flow simulation (CFD)</h2>
 <p class="lede">CFD splits the air in the nozzle into tiny cells and works out speed and pressure in each one. I ran it in the free SU2 program on a flat slice through each nozzle. Each size ran twice, once ignoring wall friction and once with friction and a turbulence model, which estimates how churning air near the walls behaves. The fine grid has 54,000 cells and agrees with a coarse grid to 0.02 percent, so the grid does not set the result. The slow layer of air along the walls takes up part of the channel, so exit Mach comes out about 1.1 percent below the textbook value.</p>
@@ -93,14 +93,16 @@ footer{color:var(--mute);text-align:center;padding:32px;border-top:1px solid var
 <p class="lede">At 5 psig, the textbook model predicts a sharp shock wave in the nozzle, but the simulation with friction shows a gradual pressure rise instead (S, M and L).</p>
 
 <h2 id="fea">Stress simulation (FEA) in CalculiX</h2>
-<p class="lede">Window and block were each modelled with 10-node tetrahedral elements. Safety factors (SF) below are from the results files.</p>
+<p class="lede">Window and block were each modelled with 10-node tetrahedral elements. Safety factors (SF) below are from the results files, except the rows marked as hand calculations.</p>
 <table>
 <tr><th>Case</th><th>S</th><th>M</th><th>L</th></tr>
 <tr><td>Window, gas load, 125 psig (SF on ultimate)</td><td>15.8</td><td>11.8</td><td>13.4</td></tr>
 <tr><td>Window, gas load, 250 psig</td><td>7.9</td><td>5.9</td><td>6.7</td></tr>
-<tr><td>Block, 125 psig (SF on yield, 1 mm depth)</td><td>2.6</td><td>2.5</td><td>2.8</td></tr>
-<tr><td>Block, 250 psig</td><td>2.8</td><td>2.9</td><td>3.3</td></tr>
-<tr><td>Window under bolt clamping, 60 in-lb (SF vs 10.3 MPa guide)</td><td>0.28</td><td>0.50</td><td>0.77</td></tr>
+<tr><td>Block, 125 psig (SF on yield, 1 mm depth, new clamp)</td><td>2.1</td><td>not rerun</td><td>not rerun</td></tr>
+<tr><td>Block, 250 psig (new clamp)</td><td>not rerun</td><td>not rerun</td><td>2.7</td></tr>
+<tr><td>Pressure on the window edge, 125 psig, 90 in-lb bolts (hand calc)</td><td>2.4 MPa</td><td>2.7 MPa</td><td>3.3 MPa</td></tr>
+<tr><td>Frame lift-off, 125 psig (worst-case SF, hand calc)</td><td>4.8</td><td>3.5</td><td>2.2</td></tr>
+<tr><td>Frame lift-off, 250 psig (worst-case SF, hand calc)</td><td>2.7</td><td>1.9</td><td>1.2</td></tr>
 </table>
 <ul>
 <li>The acrylic window is checked against standard hand formulas for flat plates. CalculiX stress is 0.756 (S), 0.722 (M) and 0.829 (L) of the value for a plate resting loosely on its edges.</li>
@@ -109,10 +111,11 @@ footer{color:var(--mute);text-align:center;padding:32px;border-top:1px solid var
 </ul>
 
 <h2 id="issues">Open issues</h2>
-<div class="callout"><b>Bolt clamping (issue #9), open.</b> Ten bolts at 60 in-lb give about 5.3 kN each, so about 52 kN clamps the window. That is about 27 MPa on the block land and about 36 MPa under the frame strip, against a 10.3 MPa long-term guide for cast acrylic. The bolt clamping, not the air pressure, sets the block stress. Candidate fixes are lower torque (about 15 in-lb) or a window cut slightly below pocket depth so the frame lands on the aluminum. The fix is not chosen yet.</div>
+<div class="callout"><b>Bolt clamping (issue #9), fixed in the design.</b> In the first version the ten bolts clamped straight through the acrylic, which put about 30 MPa (S), 25 MPa (M) and 19 MPa (L) on the window edge against a 10.3 MPa long-term guide for cast acrylic. The frame now lands on the aluminum block, so the window only carries the air pressure and the O-ring load, and that drops to 2.4, 2.7 and 3.3 MPa at 125 psig. Bolt torque went from 60 to 90 in-lb to keep the frame from lifting. Size L at 250 psig has the least margin and is a proof test only. The frame contact is a hand calculation so far, with no contact FEA.</div>
 <ul>
+<li>The 3/16 in end mill needs more reach for the size L frame, 1.003 in deep with 1.0 in below the holder.</li>
 <li>O-ring extrusion gap (0.010 in) is an approximate value that still needs confirmation from the Parker handbook.</li>
-<li>Acrylic sheet thickness varies by about 10 %, so the window must be measured before CAM.</li>
+<li>Acrylic sheet thickness varies by about 10 %, so the window must be measured first and the frame pocket cut to match it.</li>
 <li>The friction-free mass flow on M and L is likely not fully settled. Read it as a low bound of 1.5 to 2 %.</li>
 </ul>
 

@@ -73,7 +73,7 @@ function interp(xs, ys, x) { let lo = 0, hi = xs.length - 1; if (x <= xs[0]) ret
 function solve() {
   G = GEO[tier];
   const p0 = +$("p0").value;
-  R = N.solve(G, { tier, p0_psig: p0, T0: 293.15, pa_psia: 14.696, humidity: "dryer PDP -40 C", material: "acrylic", t_in: G.window_t_mm / 25.4, torque_inlb: 60 }, (CAL.tiers || {})[tier] || {});
+  R = N.solve(G, { tier, p0_psig: p0, T0: 293.15, pa_psia: 14.696, humidity: "dryer PDP -40 C", material: "acrylic", t_in: G.window_t_mm / 25.4, torque_inlb: 90 }, (CAL.tiers || {})[tier] || {});
   const x = R.profile.x, w = R.profile.w, x0 = x[0], x1 = x[x.length - 1];
   const jet = Math.max(0.045, (x1 - x0) * 0.8), ymax = Math.max(...w) / 2;
   const sc = Math.min((W - 30) / (x1 - x0 + jet), (H - 20) / (2.2 * ymax));
@@ -160,7 +160,7 @@ function gauge(Me) {
 }
 function tgauge(F) {
   const g = $("tgauge").getContext("2d"), w = 240, h = 150, cx = 120, cy = 125, r = 95;
-  const ref = N.thrustN(G, 120, { tier, T0: 293.15, pa_psia: 14.696, humidity: "dryer PDP -40 C", material: "acrylic", t_in: G.window_t_mm / 25.4, torque_inlb: 60 });
+  const ref = N.thrustN(G, 120, { tier, T0: 293.15, pa_psia: 14.696, humidity: "dryer PDP -40 C", material: "acrylic", t_in: G.window_t_mm / 25.4, torque_inlb: 90 });
   const step = ref > 60 ? 20 : 10, top = Math.ceil(ref / step) * step;
   g.clearRect(0, 0, w, h); g.lineWidth = 16;
   const A = f => Math.PI * (1 + Math.min(f, top) / top);
@@ -187,7 +187,7 @@ function update() {
 $("p0").addEventListener("input", () => { solve(); update(); draw(); });
 $("play").onclick = () => running = true; $("pause").onclick = () => running = false;
 $("reset").onclick = () => { $("p0").value = 57.8; reset(); };
-$("design").onclick = () => { $("p0").value = (+(GEO[tier] && N.solve(GEO[tier], { tier, p0_psig: 57.84, T0: 293.15, pa_psia: 14.696, humidity: "dryer PDP -40 C", material: "acrylic", t_in: GEO[tier].window_t_mm / 25.4, torque_inlb: 60 }, {}).bounds.design)).toFixed(1); solve(); update(); draw(); };
+$("design").onclick = () => { $("p0").value = (+(GEO[tier] && N.solve(GEO[tier], { tier, p0_psig: 57.84, T0: 293.15, pa_psia: 14.696, humidity: "dryer PDP -40 C", material: "acrylic", t_in: GEO[tier].window_t_mm / 25.4, torque_inlb: 90 }, {}).bounds.design)).toFixed(1); solve(); update(); draw(); };
 document.querySelectorAll(".size").forEach(b => b.onclick = () => { tier = b.dataset.t; document.querySelectorAll(".size").forEach(o => o.classList.toggle("on", o === b)); reset(); });
 let last = performance.now();
 function loop(t) { const dt = Math.min(0.05, (t - last) / 1000); last = t; if (running) { step(dt); draw(); } requestAnimationFrame(loop); }
