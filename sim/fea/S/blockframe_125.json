@@ -1,13 +1,13 @@
 {
  "bearing_area_mm2": 3133.3168397409104,
  "bearing_stress_MPa": 25.057585105790338,
- "vm_max_below_top_1mm_MPa": 90.68905970492582,
- "vm_max_below_top_2mm_MPa": 90.68905970492582,
+ "vm_max_below_top_1mm_MPa": 91.20796007522534,
+ "vm_max_below_top_2mm_MPa": 91.20796007522534,
  "tier": "S",
  "p_psig": 125.0,
  "q_MPa": 0.861845,
- "nodes": 118137,
- "tets": 79617,
+ "nodes": 118439,
+ "tets": 79843,
  "h_mm": 3.0,
  "n_wet_faces": 16,
  "n_hole_faces": 20,
@@ -20,15 +20,15 @@
   3.743672039036028e-13,
   1128.2156924831536
  ],
- "vm_max_MPa": 113.86046237398872,
+ "vm_max_MPa": 108.95951524759093,
  "vm_max_at_mm": [
-  5.363803166979234,
-  38.6857142857143,
+  -80.3657032302755,
+  -41.4375,
   0.0
  ],
  "vm_max_near_bolt_hole": false,
- "vm_max_away_from_holes_MPa": 113.86046237398872,
- "u_max_mm": 0.015398424697442268,
- "SF_yield": 2.107843188021584,
+ "vm_max_away_from_holes_MPa": 108.95951524759093,
+ "u_max_mm": 0.01539293154288682,
+ "SF_yield": 2.2026529711943295,
  "ccx_rc": 0
 }

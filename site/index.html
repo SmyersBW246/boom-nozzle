@@ -98,8 +98,8 @@ footer{color:var(--mute);text-align:center;padding:32px;border-top:1px solid var
 <tr><th>Case</th><th>S</th><th>M</th><th>L</th></tr>
 <tr><td>Window, gas load, 125 psig (SF on ultimate)</td><td>15.8</td><td>11.8</td><td>13.4</td></tr>
 <tr><td>Window, gas load, 250 psig</td><td>7.9</td><td>5.9</td><td>6.7</td></tr>
-<tr><td>Block, 125 psig (SF on yield at peak stress, new clamp)</td><td>2.1</td><td>not rerun</td><td>not rerun</td></tr>
-<tr><td>Block, 250 psig (SF on yield at peak stress, new clamp)</td><td>not rerun</td><td>not rerun</td><td>2.7</td></tr>
+<tr><td>Block, 125 psig (SF on yield at peak stress, new clamp)</td><td>2.2</td><td>2.3</td><td>2.6</td></tr>
+<tr><td>Block, 250 psig (SF on yield at peak stress, new clamp)</td><td>2.2</td><td>2.4</td><td>2.6</td></tr>
 <tr><td>Pressure on the window edge, 125 psig, 90 in-lb bolts (hand calc)</td><td>2.4 MPa</td><td>2.7 MPa</td><td>3.3 MPa</td></tr>
 <tr><td>Frame lift-off, 125 psig (worst-case SF, hand calc)</td><td>4.8</td><td>3.5</td><td>2.2</td></tr>
 <tr><td>Frame lift-off, 250 psig (worst-case SF, hand calc)</td><td>2.7</td><td>1.9</td><td>1.2</td></tr>
@@ -107,6 +107,7 @@ footer{color:var(--mute);text-align:center;padding:32px;border-top:1px solid var
 <ul>
 <li>The acrylic window is checked against standard hand formulas for flat plates. CalculiX stress is 0.756 (S), 0.722 (M) and 0.829 (L) of the value for a plate resting loosely on its edges.</li>
 <li>M at 250 psig reaches 11.7 MPa, above the 10.3 MPa long-term guide for acrylic. L is at 10.3 MPa. 250 psig is the 2x proof case.</li>
+<li>Block stress barely changes between 125 and 250 psig because most of it comes from the bolt preload. These runs use a 3 mm mesh and have not been repeated on a finer one.</li>
 <li>Fusion Simulation was not used as a cross-check (open issue 12).</li>
 </ul>
 

@@ -24,9 +24,9 @@ Approved by Brewster 2026-12-21. Numbers: design/clamp_calc.py (hand calcs), sim
 - Bolt torque 60 -> 90 in-lb. Reason: the frame is pried about its outer edge (lever 2.54), and 60 in-lb would let it lift on L at 250 psig in the worst case. Use alloy steel socket head screws with washers.
 - Window now sees gas and O-ring load only. Bearing on the frame lip at 125 psig: 2.4 / 2.7 / 3.3 MPa (S / M / L), against about 30 / 25 / 19 before by the same method. The old lip would also have been bent past yield (about 300-480 MPa by hand calc).
 - Worst-case lift-off SF (low preload, prying): 125 psig 4.8 / 3.5 / 2.2; 250 psig 2.7 / 1.9 / 1.2. L at 250 psig is the thin one: proof test only.
-- Block FEA with the new load path: S 125 psig peak 114 MPa (SF 2.1), L 250 psig peak 90 MPa (SF 2.7), h = 3 mm. M and the other pressures not rerun.
+- Block FEA with the new load path, all six cases run 2026-12-22 on the rebuilt CAD. Peak stress S / M / L: 125 psig 109 / 105 / 91 MPa (SF 2.2 / 2.3 / 2.6), 250 psig 107 / 102 / 93 MPa (SF 2.2 / 2.4 / 2.6). Bolt preload sets it, so pressure hardly matters. h = 3 mm, no mesh refinement study. Check: sim/fea/check_blockframe.py.
 - Assumed: O-ring compression load 5 N/mm, K = 0.2 +-25 %. Frame lip and prying are hand calcs, no contact FEA.
-- Done 2026-12-22: S/M/L rebuilt in Fusion; STEP, f3d, drawings, toolpaths, G-code and setup sheets regenerated and copied to deliverables/. RESULTS_S6-S8 sections 5-6, site/, the report and deliverables/M_nozzle/CAD/M_4_Instrumented_Assembly.* still show the old clamp.
+- Done 2026-12-22: S/M/L rebuilt in Fusion; STEP, f3d, drawings, toolpaths, G-code and setup sheets regenerated and copied to deliverables/. site/ updated the same day. RESULTS_S6-S8 sections 5-6, the report and deliverables/M_nozzle/CAD/M_4_Instrumented_Assembly.* still show the old clamp.
 
 ## 10 (found and fixed 2026-12-22): two G-code faults that Fusion reported as "ok". Any earlier copy of the programs is scrap-making
 - O1003/O1013/O1023 (frame underside) were computed from the TOP of the frame. The script looked for the bottom face by its stored normal, which Fusion had pointing up, found nothing and fell back to the default direction. The window pocket was never cleared. Now the face is found by position and the script stops if a setup points the wrong way.
