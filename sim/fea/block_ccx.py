@@ -1,9 +1,9 @@
 """S6 block FEA in CalculiX.  Run: tools/venv-cfd python sim/fea/block_ccx.py S 125 [h_mm]
 Geometry: Block body from fusion/exports/<T>_base/nozzle_<T>_base.step (6061-T6).
-Loads (bolt preload + pressure, Shigley joint, K=0.2, C=0.25, 60 in-lb as in physics.js):
+Loads (bolt preload + pressure, Shigley joint, K=0.2, C=0.25, 90 in-lb as in physics.js):
   1. gauge pressure p on every wetted face inside the O-ring (channel floor/walls, plenum, inlet port bore);
   2. each tapped hole wall: upward force Fb = Fi + C*Fp/n, spread by tributary area;
-  3. window bearing on the block top outside the seal: downward n*Fi - (1-C)*Fp, spread by tributary area.
+  3. frame foot bearing on the block top outside the window pocket: downward n*Fi - (1-C)*Fp, spread by tributary area.
 Support: bottom face fixed in x, y, z (block clamped to its fixture plate).  Reaction reported as an equilibrium check.
 Output sim/fea/<T>/block_<p>.json: max von Mises (all nodes, and away from re-entrant edges), SF vs 240 MPa yield."""
 import sys, json, math, pathlib, subprocess
@@ -16,7 +16,7 @@ q = pg * 0.00689476; E, nu, Sy = 68900.0, 0.33, 240.0
 gi = L["groove_inner_half"]; go = gi + P["groove_w"]; depth = P["depth"]
 area_seal = {"S": 2405.0962430956806, "M": 3449.3424317029976, "L": 5977.464383525947}[T]  # sim/app/geometry.js seal_area_mm2
 n_b = len(L["bolts"]); Fp = q * area_seal
-Fi = 60 * 0.1129848 / (0.2 * 0.00635); C = 0.25
+Fi = 90 * 0.1129848 / (0.2 * 0.00635); C = 0.25
 Fb = Fi + C * Fp / n_b; Fwin = n_b * Fi - (1 - C) * Fp
 gmsh.initialize(); gmsh.option.setNumber("General.Terminal", 0)
 gmsh.model.occ.importShapes(str(ROOT / f"fusion/exports/{T}_base/nozzle_{T}_base.step")); gmsh.model.occ.synchronize()
@@ -60,7 +60,8 @@ A_h, _ = trib(holes)
 At, _ = trib(top)
 x1, x2, y1, y2 = L["window"]
 def outside_seal(p): return not (abs(p[1]) < go and p[0] > bx[0] + 8 and p[0] < L["xe"] - 0.01)  # crude ring: window bears outside groove
-win_nodes = {n: a for n, a in At.items() if x1 <= X[n][0] <= x2 and y1 <= X[n][1] <= y2}  # top face already excludes channel and groove
+cl = P["window_clear"]  # OPEN_ISSUES #9 fix: the frame foot (outside its window pocket) carries the clamp load, not the window land
+win_nodes = {n: a for n, a in At.items() if not (X[n][0] >= x1 - cl and y1 - cl <= X[n][1] <= y2 + cl)}  # top face already excludes channel and groove
 Ab, _ = trib(bot)
 gmsh.finalize()
 F = {}
@@ -82,7 +83,7 @@ for (bxb, byb) in L["bolts"]:
 tw = sum(win_nodes.values())
 for n, a in win_nodes.items(): add(n, np.array([0, 0, -Fwin * a / tw]))
 Fnet = sum(F.values())
-out_dir = ROOT / "sim/fea" / T; out_dir.mkdir(parents=True, exist_ok=True); job = out_dir / f"block_{int(pg)}"
+out_dir = ROOT / "sim/fea" / T; out_dir.mkdir(parents=True, exist_ok=True); job = out_dir / f"blockframe_{int(pg)}"  # block_<p> = old clamp through the window
 bn = sorted(Ab)
 nA = min(bn, key=lambda n: np.linalg.norm(X[n][:2] - np.array(bx[:2])))
 nB = min(bn, key=lambda n: np.linalg.norm(X[n][:2] - np.array([bx[3], bx[1]])))

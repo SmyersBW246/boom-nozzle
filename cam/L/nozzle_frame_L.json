@@ -5,8 +5,8 @@
  "stock": {
   "x": 5.122,
   "y": 4.34,
-  "z": 1.04,
-  "finished": "4.8721 x 4.0896 x 0.9902"
+  "z": 1.053,
+  "finished": "4.8721 x 4.0896 x 1.003"
  },
  "provenance": "boom-nozzle S3 build_report.json; features entered by hand for the planner (S4).",
  "features": [
@@ -18,22 +18,22 @@
   {
    "id": "PR1",
    "type": "profile",
-   "depth": 0.9902,
+   "depth": 1.003,
    "side_stock": 0.125
   },
   {
    "id": "P1",
    "type": "pocket",
-   "depth": 0.7402,
+   "depth": 0.753,
    "width": 2.9272,
    "length": 4.2909,
    "min_corner_radius": 0.1378,
-   "note": "window pocket, machined from the underside, open at the exit end"
+   "note": "window pocket from the underside, open at the exit end; depth = MEASURED window thickness + 0.05 to 0.10 mm"
   },
   {
    "id": "P2",
    "type": "pocket",
-   "depth": 0.9902,
+   "depth": 1.003,
    "width": 2.0866,
    "length": 3.8706,
    "min_corner_radius": 0.1378,
@@ -44,7 +44,7 @@
    "type": "hole",
    "count": 10,
    "diameter": 0.257,
-   "depth": 0.9902,
+   "depth": 1.003,
    "through": true,
    "hole_kind": "clearance",
    "note": "1/4-20 clearance, F drill"

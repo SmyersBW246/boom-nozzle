@@ -190,14 +190,15 @@
     const sigma = kp * ROARK.beta_ss * q * b * b / (t * t);
     const defl = ROARK.alpha_ss * q * b ** 4 / (mat.E * 1e6 * t ** 3);
     const n = G.n_bolts, Aseal = G.seal_area_mm2 * 1e-6, Fp = q * Aseal;
-    const torque = (inp.torque_inlb || 60) * 0.1129848, Fi = torque / (BOLT.K * BOLT.d);
+    const torque = (inp.torque_inlb || 90) * 0.1129848, Fi = torque / (BOLT.K * BOLT.d);
     const Fproof = BOLT.proof * BOLT.At, C = BOLT.C;
-    const sepLoad = n * Fi / (1 - C);               // joint opens when (1-C) Fp > n Fi
+    const pry = G.pry || 1;                         // frame-on-block joint: lever of the gas load about the frame's outer edge
+    const sepLoad = n * Fi / Math.max(pry, 1 - C);  // frame lifts when pry * Fp > n Fi (conservative)
     const separated = Fp > sepLoad;
-    const Fb = separated ? Fp / n : Fi + C * Fp / n;
+    const Fb = separated ? pry * Fp / n : Fi + C * pry * Fp / n;
     // O-ring gap after separation: extra bolt stretch beyond the separation point
     const Lg = t + 6.35e-3, kb = BOLT.At * BOLT.E / Lg;
-    const gap = separated ? (Fp / n - sepLoad / n) / kb : 0;
+    const gap = separated ? pry * (Fp / n - sepLoad / n) / kb : 0;
     const Le = G.bolt_tap_depth_mm * 1e-3, tau = Fb / (0.5 * Math.PI * BOLT.d * Le);
     return {
       q, cover: { sigma, defl, SF: mat.S * 1e6 / Math.max(sigma, 1e-9), cap_ok: mat.cap ? sigma <= mat.cap * 1e6 : null, material: mat.name },

@@ -41,7 +41,7 @@ test("regime boundaries match the hand calculation within 0.1 psig", () => {
   assert.ok(Math.abs(b.design - 57.84) < 0.1, b.design);
 });
 
-const base = { T0: 293.15, pa_psia: 14.696, material: "acrylic", torque_inlb: 60, humidity: "dryer PDP -40 C" };
+const base = { T0: 293.15, pa_psia: 14.696, material: "acrylic", torque_inlb: 90, humidity: "dryer PDP -40 C" };
 
 test("regime switches at each boundary for every design", () => {
   for (const T of ["S", "M", "L"]) {
@@ -123,7 +123,7 @@ test("friction is labeled as an estimate and stays small", () => {
 });
 
 test("thrustN reproduces design_calc thrust (S/M/L at design and 100 psig) and F = mdot*Ve + (pe-pa)*Ae", () => {
-  const inp = { T0: 293.15, pa_psia: 14.696, humidity: "dryer PDP -40 C", material: "acrylic", torque_inlb: 60 };
+  const inp = { T0: 293.15, pa_psia: 14.696, humidity: "dryer PDP -40 C", material: "acrylic", torque_inlb: 90 };
   const want = { S: [13.1, 22.6], M: [21.9, 37.8], L: [34.5, 59.6] };
   for (const T of ["S", "M", "L"]) {
     const G = GEO[T], i = Object.assign({ t_in: G.window_t_mm / 25.4 }, inp);
@@ -137,6 +137,6 @@ test("thrustN reproduces design_calc thrust (S/M/L at design and 100 psig) and F
     }
   }
   // shock in the nozzle: pe = pa, so no pressure term
-  const R = N.solve(GEO.M, { p0_psig: 5, T0: 293.15, pa_psia: 14.696, humidity: "dryer PDP -40 C", material: "acrylic", t_in: 0.125, torque_inlb: 60 }, {});
+  const R = N.solve(GEO.M, { p0_psig: 5, T0: 293.15, pa_psia: 14.696, humidity: "dryer PDP -40 C", material: "acrylic", t_in: 0.125, torque_inlb: 90 }, {});
   assert.strictEqual(R.regime, "shock in nozzle"); assert.strictEqual(R.perf.thrust_pressure, 0);
 });

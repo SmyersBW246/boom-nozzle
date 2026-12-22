@@ -2,7 +2,7 @@
 generate, post with haas.cps (pre-NGC), save nozzle_<T>_cam.f3d, close. Driven by request.json {"tiers": ["S"]}.
 Feeds/speeds come from the CAM Tutor plans in cam/<T>/*_plan.md (bucknell_pdl shop); departures are listed in cam/README.md.
 Patterns follow cam-tutor/fusion_addin/CAMTutor_Dev/fusion_build.py (read-only)."""
-import adsk.core, adsk.fusion, adsk.cam, json, os, glob, time, traceback
+import adsk.core, adsk.fusion, adsk.cam, json, math, os, glob, time, traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
@@ -102,7 +102,8 @@ def cyl_faces(body, r_cm, tol=0.003, zmin=None):
     return out
 
 
-def setup_for(cam, body, name, stock_xyz_in, top_stock_in, flip=False, z_face=None):
+def setup_for(cam, body, name, stock_xyz_in, top_stock_in, flip=False, z_face=None, want_z=1):
+    """want_z: model Z direction the spindle side must face (+1 top, -1 underside). Checked, never assumed."""
     sinp = cam.setups.createInput(adsk.cam.OperationTypes.MillingOperation)
     sinp.models = [body]
     s = cam.setups.add(sinp)
@@ -126,6 +127,11 @@ def setup_for(cam, body, name, stock_xyz_in, top_stock_in, flip=False, z_face=No
         SP.itemByName("wcs_origin_boxPoint").value.value = "top 1"
     except Exception as e:
         log("miss", f"{name}: origin ({e})")
+    axis_z = lambda: s.workCoordinateSystem.getAsCoordinateSystem()[3].z
+    if axis_z() * want_z < 0.99 and flip:              # a face's stored normal can point either way
+        setp(SP, "wcs_orientation_flipZ", "true", name)
+    if axis_z() * want_z < 0.99:
+        raise RuntimeError(f"{name}: work Z axis is model Z {axis_z():+.2f}, wanted {want_z:+d}. Wrong side up.")
     return s
 
 
@@ -133,18 +139,49 @@ GRIP = 0.30   # in: extra stock under the part for the vise; faced off in the se
 
 
 def flat_face(body, up):
+    """Largest flat face at the very top / bottom of the body. By position: Plane.normal is not always the outward normal."""
     bb = body.boundingBox
     z0 = bb.maxPoint.z if up else bb.minPoint.z
-    fs = [f for f in body.faces if isinstance(f.geometry, adsk.core.Plane) and (f.geometry.normal.z > 0.99 if up else f.geometry.normal.z < -0.99)
-          and abs((f.boundingBox.maxPoint.z if up else f.boundingBox.minPoint.z) - z0) < 1e-4]
-    return max(fs, key=lambda f: f.area) if fs else None
+    fs = [f for f in body.faces if isinstance(f.geometry, adsk.core.Plane) and abs(f.geometry.normal.z) > 0.99
+          and abs(f.boundingBox.maxPoint.z - z0) < 1e-4 and abs(f.boundingBox.minPoint.z - z0) < 1e-4]
+    if not fs:
+        raise RuntimeError(f"{body.name}: no flat {'top' if up else 'bottom'} face found")
+    return max(fs, key=lambda f: f.area)
 
 
-def face_off(cam, body, name, sx, sy, part_z, flip_face, key="FM3"):
-    s = setup_for(cam, body, name, (round(sx, 3), round(sy, 3), round(part_z + GRIP, 3)), GRIP, flip=True, z_face=flip_face)
+def face_off(cam, body, name, sx, sy, part_z, flip_face, want_z, key="FM3"):
+    s = setup_for(cam, body, name, (round(sx, 3), round(sy, 3), round(part_z + GRIP, 3)), GRIP, flip=True, z_face=flip_face, want_z=want_z)
     add_op(s, "face", f"1 face off {GRIP:.2f} in grip to size", key, 1019, 35.7,
            params={"stepover": "2 in", "?doMultipleDepths": "true", "?maximumStepdown": "0.1 in", "?stockOffset": "0.2 in"})
     return s
+
+
+def groove_centreline(blk, p, L):
+    """Sketch the U-shaped groove centre-line at the groove floor, running 3 mm past the open exit face at both ends."""
+    c = blk.parentComponent
+    pin = c.constructionPlanes.createInput()
+    pin.setByOffset(c.xYConstructionPlane, adsk.core.ValueInput.createByReal(-p["groove_depth"] / 10))
+    sk = c.sketches.add(c.constructionPlanes.add(pin))
+    sk.name = "groove_centreline"
+    P = lambda x, y: adsk.core.Point3D.create(x / 10, y / 10, 0)
+    w = p["groove_w"]
+    x1, xb, y = L["xe"] + 3.0, L["x0"] - p["seal_offset"] - w / 2, L["groove_inner_half"] + w / 2
+    r, k = p["groove_corner_r"] + w / 2, math.sqrt(0.5)
+    ln, ar = sk.sketchCurves.sketchLines, sk.sketchCurves.sketchArcs
+    ln.addByTwoPoints(P(x1, y), P(xb + r, y))
+    ar.addByThreePoints(P(xb + r, y), P(xb + r - r * k, y - r + r * k), P(xb, y - r))
+    ln.addByTwoPoints(P(xb, y - r), P(xb, r - y))
+    ar.addByThreePoints(P(xb, r - y), P(xb + r - r * k, r - y - r * k), P(xb + r, -y))
+    ln.addByTwoPoints(P(xb + r, -y), P(x1, -y))
+    return sk
+
+
+def select_sketch(op, sk):
+    val = op.parameters.itemByName("curves").value
+    sels = val.getCurveSelections()
+    sels.clear()
+    sels.createNewSketchSelection().inputGeometry = [sk]
+    val.applyCurveSelections(sels)
 
 
 def plan_ops(cam, design, tier, rep):
@@ -171,34 +208,40 @@ def plan_ops(cam, design, tier, rep):
                        verticalStockToLeave="0.003 in", defineStockBy="'rest'", restMaterialSource="'previousOperations'"))
     add_op(s1, "horizontal", "5 finish channel floor (1/8)", "EM18", 7500, 11.2,
            params=dict(shallow, **{"?rampType": "'plunge'", "?helicalRampDiameter": "0.05 in", "?minimumRampDiameter": "0.01 in"}))
-    add_op(s1, "contour_new", "6 finish channel walls + O-ring groove (1/8)", "EM18", 7500, 35.2,
+    add_op(s1, "contour_new", "6 finish channel walls (1/8)", "EM18", 7500, 35.2,
            params=dict(shallow, maximumStepdown="0.04 in", useStockToLeave="false"))
-    add_op(s1, "contour_new", "7 finish outside profile (1 in)", "EM1", 1146, 48.1,
+    # the groove is exactly one 1/8 in tool wide, so no wall or clearing strategy will enter it: trace its centre-line
+    grv = add_op(s1, "trace", "7 cut O-ring groove (1/8)", "EM18", 7500, 17.3,
+                 params={"doMultipleDepths": "true", "maximumStepdown": "0.04 in", "?compensation": "'center'",
+                         "?useStockToLeave": "false"})
+    select_sketch(grv, groove_centreline(blk, p, L))
+    add_op(s1, "contour_new", "8 finish outside profile (1 in)", "EM1", 1146, 48.1,
            params={"maximumStepdown": "0.5 in", "useStockToLeave": "false", "boundaryContainment": "'outside'", "boundaryOffset": "0.02 in"})
     taps = cyl_faces(blk, p["bolt_tap_d"] / 20)
     inlet = cyl_faces(blk, p["port_drill"] / 20, tol=0.12)   # NPT thread feature resizes the hole a little
-    add_op(s1, "drill", "8 spot bolt holes", "CD", 4584, 22.9, faces=taps,
+    add_op(s1, "drill", "9 spot bolt holes", "CD", 4584, 22.9, faces=taps,
            params={"cycleType": "'drilling'", "bottomHeight_mode": "'from hole top'", "bottomHeight_offset": "-0.08 in"})
-    add_op(s1, "drill", "9 drill #7 bolt holes", "DR7", 5701, 22.9, faces=taps, params={"cycleType": "'chip-breaking'"})
-    add_op(s1, "drill", "10 rigid tap 1/4-20", "TAP", 600, 30.0, faces=taps, params={"cycleType": "'tapping'"})
-    add_op(s1, "drill", f"11 drill inlet {p['port']} tap drill", "DRP", round(300 * 3.82 / (p["port_drill"] / 25.4)), 22.9, dia=p["port_drill"] / 25.4, faces=inlet,
+    add_op(s1, "drill", "10 drill #7 bolt holes", "DR7", 5701, 22.9, faces=taps, params={"cycleType": "'chip-breaking'"})
+    add_op(s1, "drill", "11 rigid tap 1/4-20", "TAP", 600, 30.0, faces=taps, params={"cycleType": "'tapping'"})
+    add_op(s1, "drill", f"12 drill inlet {p['port']} tap drill", "DRP", round(300 * 3.82 / (p["port_drill"] / 25.4)), 22.9, dia=p["port_drill"] / 25.4, faces=inlet,
            params={"cycleType": "'chip-breaking'", "drillTipThroughBottom": "true", "breakThroughDepth": "0.05 in"})
-    s1b = face_off(cam, blk, f"Block_{tier} bottom", sx, sy, (bb.maxPoint.z - bb.minPoint.z) / IN, flat_face(blk, False))
+    s1b = face_off(cam, blk, f"Block_{tier} bottom", sx, sy, (bb.maxPoint.z - bb.minPoint.z) / IN, flat_face(blk, False), -1)
     # ---------------- frame: from the underside (pocket, view opening, clearance holes are all open to it)
     fb = frm.boundingBox
-    under = [f for f in frm.faces if isinstance(f.geometry, adsk.core.Plane) and f.geometry.normal.z < -0.99
-             and abs(f.boundingBox.minPoint.z - fb.minPoint.z) < 1e-4]
     fx, fy, fz = ((fb.maxPoint.x - fb.minPoint.x) / IN + 0.25, (fb.maxPoint.y - fb.minPoint.y) / IN + 0.25,
                   (fb.maxPoint.z - fb.minPoint.z) / IN + 0.05 + GRIP)
     s2 = setup_for(cam, frm, f"Frame_{tier} underside", (round(fx, 3), round(fy, 3), round(fz, 3)), 0.05,
-                   flip=True, z_face=under[0] if under else None)
+                   flip=True, z_face=flat_face(frm, False), want_z=-1)
     add_op(s2, "face", "1 face underside", "FM3", 1019, 35.7, params={"stepover": "2 in"})
     add_op(s2, "adaptive", "2 rough pocket + opening + outside (3/8)", "EM38", 3000, 22.5,
            params={"optimalLoad": "0.04 in", "maximumStepdown": "0.5 in", "stockToLeave": "0.01 in", "verticalStockToLeave": "0.005 in"})
+    pk_in = (p["window_t"] + p["window_recess"]) / 25.4
     add_op(s2, "adaptive", "3 rest corners R3.5 (3/16)", "EM316", 6112, 32.0,
            params={"optimalLoad": "0.02 in", "maximumStepdown": "0.25 in", "stockToLeave": "0.004 in", "verticalStockToLeave": "0.003 in",
                    "defineStockBy": "'rest'", "restMaterialSource": "'previousOperations'"})
-    add_op(s2, "horizontal", "4 finish pocket floor (3/8)", "EM38", 3000, 18.1)
+    add_op(s2, "horizontal", "4 finish pocket floor (3/8)", "EM38", 3000, 18.1,
+           params={"bottomHeight_mode": "'from stock top'", "bottomHeight_offset": f"-{pk_in + 0.05 + 0.01:.4f} in",
+                   "?rampType": "'plunge'", "?helicalRampDiameter": "0.05 in", "?minimumRampDiameter": "0.01 in"})
     add_op(s2, "contour_new", "5 finish walls (3/16)", "EM316", 6112, 41.6, params={"maximumStepdown": "0.1 in", "useStockToLeave": "false",
                                                                                 "boundaryContainment": "'outside'", "boundaryOffset": "0.02 in"})
     clr = cyl_faces(frm, p["bolt_clear_d"] / 20)
@@ -206,7 +249,7 @@ def plan_ops(cam, design, tier, rep):
            params={"cycleType": "'drilling'", "bottomHeight_mode": "'from hole top'", "bottomHeight_offset": "-0.08 in"})
     add_op(s2, "drill", "7 drill F clearance", "DRF", 4459, 22.9, faces=clr,
            params={"cycleType": "'chip-breaking'", "drillTipThroughBottom": "true", "breakThroughDepth": "0.05 in"})
-    s2b = face_off(cam, frm, f"Frame_{tier} top", fx, fy, (fb.maxPoint.z - fb.minPoint.z) / IN, flat_face(frm, True))
+    s2b = face_off(cam, frm, f"Frame_{tier} top", fx, fy, (fb.maxPoint.z - fb.minPoint.z) / IN, flat_face(frm, True), 1)
     # ---------------- window: acrylic profile only (sheet faces kept)
     wb = win.boundingBox
     wx, wy, wz = ((wb.maxPoint.x - wb.minPoint.x) / IN + 0.25, (wb.maxPoint.y - wb.minPoint.y) / IN + 0.25,

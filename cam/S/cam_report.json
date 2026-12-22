@@ -1,6 +1,6 @@
 {
  "tier": "S",
- "gen_s": 28.2,
+ "gen_s": 77.8,
  "setups": [
   {
    "name": "Block_S top",
@@ -26,27 +26,31 @@
      "status": "ok"
     },
     {
-     "name": "6 finish channel walls + O-ring groove (1/8)",
+     "name": "6 finish channel walls (1/8)",
      "status": "ok"
     },
     {
-     "name": "7 finish outside profile (1 in)",
+     "name": "7 cut O-ring groove (1/8)",
      "status": "ok"
     },
     {
-     "name": "8 spot bolt holes",
+     "name": "8 finish outside profile (1 in)",
      "status": "ok"
     },
     {
-     "name": "9 drill #7 bolt holes",
+     "name": "9 spot bolt holes",
      "status": "ok"
     },
     {
-     "name": "10 rigid tap 1/4-20",
+     "name": "10 drill #7 bolt holes",
      "status": "ok"
     },
     {
-     "name": "11 drill inlet 1/4 NPT tap drill",
+     "name": "11 rigid tap 1/4-20",
+     "status": "ok"
+    },
+    {
+     "name": "12 drill inlet 1/4 NPT tap drill",
      "status": "ok"
     }
    ],

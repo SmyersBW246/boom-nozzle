@@ -40,6 +40,8 @@ for T in "SML":
         tier=T, contour=P["contour"], depth_mm=P["depth"], throat_width_mm=2 * yt, exit_width_mm=2 * ye,
         A_ratio_cad=rep["measured"]["A_Astar"], L_conv_mm=L["L_conv"], L_div_mm=xe, plenum_mm=[wp, L["lp"]],
         port=P["port"], window_t_mm=P["window_t"], seal_width_mm=2 * seal_half, seal_area_mm2=2 * seal_half * seal_len,
+        # prying lever: gas load at mid-lip, frame pivots on the block's outer edge, bolt row in between
+        pry=(L["block"][3] - (L["window"][3] + wp / 2 + P["view_margin"]) / 2) / (L["block"][3] - max(b[1] for b in L["bolts"])),
         n_bolts=len(L["bolts"]), bolt_tap_depth_mm=P["bolt_tap_depth"],
         taps=[dict(name=t["name"], x_mm=t["x_mm"]) for t in rep["pressure_taps"]],
         x_mm=xs, y_mm=ys)

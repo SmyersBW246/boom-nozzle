@@ -25,7 +25,7 @@ Plenum 7 h_t wide by (5 h_t + 10) mm long, 30 deg converging wall tangent to a t
 | conv_half, div_half | converging half-angle, wedge half-angle for S (deg) |
 | plenum_fillet | plenum corner radius |
 | seal_offset, groove_w, groove_depth, groove_corner_r | O-ring groove: offset from the plenum wall, Parker Design Chart 4-2 width and depth for a .103 cord in gas service, inside corner radius (>= 3 x cord) |
-| window_t, frame_gap, frame_over | acrylic window thickness, frame-to-block gap (frame bears on the window), frame thickness above the window |
+| window_t, window_recess, frame_over | acrylic window thickness, clearance between window and frame lip (frame lands on the block, not the window), frame thickness above the window |
 | block_h | block height |
 | bolt_tap_d, bolt_tap_depth, bolt_clear_d | 1/4-20: #7 tap drill and depth, F clearance drill in the frame |
 | port_drill | NPT tap drill for the inlet |

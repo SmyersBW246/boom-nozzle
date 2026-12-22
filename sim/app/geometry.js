@@ -17,6 +17,7 @@ var NOZZLE_GEOMETRY = {
   "window_t_mm": 12.7,
   "seal_width_mm": 38.0,
   "seal_area_mm2": 2405.0962430956806,
+  "pry": 2.54375,
   "n_bolts": 10,
   "bolt_tap_depth_mm": 15.239999999999998,
   "taps": [
@@ -247,6 +248,7 @@ var NOZZLE_GEOMETRY = {
   "window_t_mm": 12.7,
   "seal_width_mm": 45.0,
   "seal_area_mm2": 3449.3424317029976,
+  "pry": 2.54375,
   "n_bolts": 10,
   "bolt_tap_depth_mm": 15.239999999999998,
   "taps": [
@@ -637,6 +639,7 @@ var NOZZLE_GEOMETRY = {
   "window_t_mm": 19.049999999999997,
   "seal_width_mm": 59.0,
   "seal_area_mm2": 5977.464383525947,
+  "pry": 2.54375,
   "n_bolts": 10,
   "bolt_tap_depth_mm": 15.239999999999998,
   "taps": [

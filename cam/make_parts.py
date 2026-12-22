@@ -43,16 +43,16 @@ def parts_for(tier):
                           depth=r3(p["block_h"] - p["depth"]), through=True, hole_kind="clearance",
                           note=f"{p['port']} tap drill from the BOTTOM into the plenum (second setup); NPT hand tap"),
                  ])
-    fx, fz = bx, r3(p["window_t"] - p["frame_gap"] + p["frame_over"])
+    fx, fz = bx, r3(p["window_t"] + p["window_recess"] + p["frame_over"])
     frame = dict(id=f"nozzle_frame_{tier}", name=f"Window frame {tier} (6061)", material_id="6061-T6",
                  stock=stock(fx, by, fz), provenance=block["provenance"],
                  features=[
                      dict(id="F1", type="face", depth=0.025),
                      dict(id="PR1", type="profile", depth=fz, side_stock=0.125),
-                     dict(id="P1", type="pocket", depth=r3(p["window_t"] - p["frame_gap"]),
+                     dict(id="P1", type="pocket", depth=r3(p["window_t"] + p["window_recess"]),
                           width=r3(L["window"][3] - L["window"][2] + 2 * p["window_clear"]),
                           length=r3(L["window"][1] - L["window"][0] + p["window_clear"]),
-                          min_corner_radius=r3(p["pocket_corner_r"]), note="window pocket, machined from the underside, open at the exit end"),
+                          min_corner_radius=r3(p["pocket_corner_r"]), note="window pocket from the underside, open at the exit end; depth = MEASURED window thickness + 0.05 to 0.10 mm"),
                      dict(id="P2", type="pocket", depth=fz, width=r3(L["wp"] + 2 * p["view_margin"]),
                           length=r3(chan_len + p["view_margin"]), min_corner_radius=r3(p["pocket_corner_r"]),
                           note="view opening through"),

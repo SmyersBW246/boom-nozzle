@@ -50,11 +50,11 @@ COMMON = dict(
     groove_w=0.125 * IN,            # Parker DC 4-2 gas G .120-.125 in, upper limit so a 1/8 in end mill cuts it (S4 DFM)
     window_corner_r=3.0,             # upstream window corners (S4 DFM: frame pocket corners need a radius)
     pocket_corner_r=3.5,             # frame window pocket / view opening inside corners; 3/16 flat r 2.38 <= 0.9 x 3.5
-    groove_depth=0.077 * IN,         # Parker DC 4-2, .103 CS: L .074-.080 -> squeeze .020-.032 (20-30 %)
+    groove_depth=0.074 * IN,         # + window_recess = 0.077 in total gland (Parker DC 4-2, .103 CS: L .074-.080)
     groove_corner_r=0.103 * IN * 3,  # inside radius of the groove path >= 3 x CS (Parker face-seal guidance)
     window_margin=4.0,               # groove outer edge to window edge
     window_clear=0.5,                # window to frame pocket, per side
-    frame_gap=0.25,                  # frame floats 0.25 mm above the block so it bears on the window only
+    window_recess=0.075,             # frame lands on the block; pocket is this much deeper than the window (0.05-0.10), so bolts never clamp the acrylic
     frame_over=0.25 * IN,            # frame material above the window
     view_margin=2.0,                 # frame viewing opening beyond the plenum wall (stays inside the seal)
     bolt_clear_d=0.257 * IN,         # 1/4 in close-fit (F drill)
@@ -198,7 +198,7 @@ def add_params(design, prm):
         ("div_half", "deg", "wedge half-angle (S)"), ("plenum_fillet", "mm", "plenum corner radius"),
         ("seal_offset", "mm", "plenum wall to groove"), ("groove_w", "mm", "Parker DC4-2 G (.103 gas)"),
         ("groove_depth", "mm", "Parker DC4-2 L (.103)"), ("groove_corner_r", "mm", ">= 3 x CS"),
-        ("window_t", "mm", "acrylic window"), ("frame_gap", "mm", "frame to block gap"),
+        ("window_t", "mm", "acrylic window"), ("window_recess", "mm", "window clearance in frame pocket"),
         ("frame_over", "mm", "frame above window"), ("block_h", "mm", "block height"),
         ("bolt_tap_d", "mm", "#7 tap drill"), ("bolt_tap_depth", "mm", "tap drill depth"),
         ("bolt_clear_d", "mm", "F drill"), ("port_drill", "mm", "NPT tap drill"),
@@ -462,21 +462,21 @@ def build(app, tier, overrides, tag):
     sk = frm.sketches.add(frm.xYConstructionPlane)
     sk.name = "frame_outline"
     rect(sk, blk_x0, -blk_half, xe, blk_half)
-    fb = extrude(frm, sk.profiles.item(0), NB, "window_t - frame_gap + frame_over", start_expr="frame_gap").bodies.item(0)
+    fb = extrude(frm, sk.profiles.item(0), NB, "window_t + window_recess + frame_over").bodies.item(0)
     fb.name = f"Frame_{tier}_6061"
     sk = frm.sketches.add(frm.xYConstructionPlane)
     sk.name = "window_pocket"
     rect_r(sk, pk_x0, -pk_half, xe + 1.0, pk_half, prm["pocket_corner_r"])
     prof = outer_profile(sk)
-    extrude(frm, prof, CUT, "window_t - frame_gap", start_expr="frame_gap", only=fb).name = "window_pocket"
+    extrude(frm, prof, CUT, "window_t + window_recess", only=fb).name = "window_pocket"
     sk = frm.sketches.add(frm.xYConstructionPlane)
     sk.name = "view_opening"
     vh = wp / 2 + prm["view_margin"]
     rect_r(sk, x0 - prm["view_margin"], -vh, xe + 1.0, vh, prm["pocket_corner_r"])
-    extrude(frm, outer_profile(sk), CUT, "window_t + frame_over + 1 mm", only=fb).name = "view_opening"
+    extrude(frm, outer_profile(sk), CUT, "window_t + window_recess + frame_over + 1 mm", only=fb).name = "view_opening"
     ftop = face_with_normal(fb, 1.0, pick_max=True)
-    fh, _ = holes_on_face(frm, ftop, [(x, y, prm["window_t"] + prm["frame_over"]) for x, y in bolts], "simple",
-                          "bolt_clear_d", "window_t - frame_gap + frame_over + 0.1 mm", only=fb)
+    fh, _ = holes_on_face(frm, ftop, [(x, y, prm["window_t"] + prm["window_recess"] + prm["frame_over"]) for x, y in bolts], "simple",
+                          "bolt_clear_d", "window_t + window_recess + frame_over + 0.1 mm", only=fb)
     fh.name = "bolt_clearance"
 
     # ---- measure the channel by ray casting (block only is hit at mid-depth)
@@ -499,9 +499,10 @@ def build(app, tier, overrides, tag):
     ck["A_Astar_err_pct"] = 100 * (ar / AREA_RATIO - 1)
     ck["A_Astar_within_1pct"] = abs(ck["A_Astar_err_pct"]) <= 1.0
     ck["throat_ok"] = abs(wt - prm["throat_width"]) < 0.01 and abs(dt - prm["depth"]) < 0.01
-    sq = (0.103 * IN - prm["groove_depth"]) / (0.103 * IN)
+    gland = prm["groove_depth"] + prm["window_recess"]   # O-ring lifts the window onto the frame lip
+    sq = (0.103 * IN - gland) / (0.103 * IN)
     ck["oring_squeeze_pct"] = 100 * sq
-    ck["parker_dc42"] = (0.074 * IN <= prm["groove_depth"] <= 0.080 * IN) and (0.120 * IN <= prm["groove_w"] <= 0.125 * IN)
+    ck["parker_dc42"] = (0.074 * IN - 1e-9 <= gland <= 0.080 * IN) and (0.120 * IN <= prm["groove_w"] <= 0.125 * IN)
     ck["groove_inside_corner_r_mm"] = r_c
     ck["groove_corner_ok"] = r_c >= 3 * 0.103 * IN - 1e-9
     # bolt clearance: hole edge to groove outer edge / window pocket / channel

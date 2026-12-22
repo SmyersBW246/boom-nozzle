@@ -56,7 +56,8 @@ Speeds and feeds come from the CAM Tutor planner run with `CAMTUTOR_SHOP=bucknel
 | Frame walls finish | EM3-16 | 6112 | 41.6 | Planner |
 | Throat and diverger rest rough | 1/8 flat | 7500 | 17.3 | Planner rate for the channel slot |
 | Channel floor finish | 1/8 flat | 7500 | 11.2 | Planner floor-finish rate |
-| Channel walls and groove finish | 1/8 flat | 7500 | 35.2 | Planner wall-finish rate |
+| Channel walls finish | 1/8 flat | 7500 | 35.2 | Planner wall-finish rate |
+| O-ring groove, two passes on its centre-line | 1/8 flat | 7500 | 17.3 | Same rate as the channel slot rough |
 | Spot | CD3 | 4584 | 22.9 | Planner |
 | #7 drill | DR-7 | 5701 | 22.9 | Planner, HSS at 300 SFM (PAR-01) |
 | 1/4-20 rigid tap | TP-1420 | 600 | 30.0 | Planner, 600 rpm x 0.050 in pitch (PAR-10) |

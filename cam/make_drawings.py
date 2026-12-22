@@ -1,7 +1,7 @@
 """Part drawings per tier: CadQuery hidden-line views from the exported STEP files, plus a feature/hole table and notes,
 written as HTML and printed to PDF with headless Edge.  Output: deliverables/<T>_nozzle/Drawings/<T>_drawings.pdf
 Run with the cad venv:  python cam/make_drawings.py [S M L]"""
-import json, os, subprocess, sys, html
+import json, os, re, subprocess, sys, html
 import cadquery as cq
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -14,7 +14,9 @@ def svg(shape, d):
     s = cq.exporters.getSVG(shape, opts={"width": 300, "height": 300, "marginLeft": 30, "marginTop": 30,
                                          "projectionDir": d, "showAxes": False, "showHidden": True,
                                          "strokeWidth": -1.0, "hiddenColor": (150, 150, 150)})
-    return s[s.find("<svg"):]
+    s = s[s.find("<svg"):]                       # without a viewBox the browser crops the view instead of scaling it
+    w, h_ = (re.search(rf'{k}="([\d.]+)', s).group(1) for k in ("width", "height"))
+    return s.replace("<svg", f'<svg viewBox="0 0 {w} {h_}"', 1)
 
 
 def table(rows, head):
@@ -56,15 +58,15 @@ def tier(T):
                  f"Air inlet: hand tap {p['port']} from the bottom face after machining; seal fitting with PTFE tape. Inlet shown blue in CAD.",
                  "Channel is open at the exit (+X) face. Do not chamfer the throat or exit edges.",
                  "CAM: setups O1x01 (top) and O1x02 (bottom face-off of 0.30 in grip). See setup sheets."]
-    frm_rows = [("Window pocket (underside) corner R", f"R{p['pocket_corner_r']:.1f}, depth {p['window_t'] - p['frame_gap']:.2f}"),
+    frm_rows = [("Window pocket (underside) corner R", f"R{p['pocket_corner_r']:.1f}, depth = MEASURED window thickness + 0.05 to 0.10 ({p['window_t'] + p['window_recess']:.3f} nominal)"),
                 ("View opening corner R", f"R{p['pocket_corner_r']:.1f}, through, open at exit end"),
                 ("Bolt clearance", f"10x F drill ({p['bolt_clear_d']:.3f}) thru, same pattern as block")] + bolt_rows
-    win_rows = [("Window corner R", f"R{p['window_corner_r']:.1f} (4 places)"), ("Thickness", f"{p['window_t']:.2f} (1/2 in cast acrylic sheet)")]
+    win_rows = [("Window corner R", f"R{p['window_corner_r']:.1f} (4 places)"), ("Thickness", f"{p['window_t']:.2f} ({'3/4' if p['window_t'] > 15 else '1/2'} in cast acrylic sheet, nominal; measure before cutting the frame pocket)")]
     pages = [page(T, f"BLOCK {T}", f"{T}-1", "6061-T6 aluminum", f"{cad}/{T}_1_Block.step", blk_rows, blk_notes),
              page(T, f"FRAME {T}", f"{T}-2", "6061-T6 aluminum", f"{cad}/{T}_2_Frame.step", frm_rows,
-                  ["Machine from underside first (O1x03), then face top to thickness (O1x04).", "Clamp window with frame; torque 1/4-20 bolts evenly in a cross pattern."]),
+                  ["Machine from underside first (O1x03), then face top to thickness (O1x04).", "Frame must land on the BLOCK, not the window. Before bolting, check 0.05-0.10 mm window clearance. Torque 1/4-20 bolts to 90 in-lb in a cross pattern (30, 60, 90)."]),
              page(T, f"WINDOW {T}", f"{T}-3", "Cast acrylic (PMMA), clear", f"{cad}/{T}_3_Window.step", win_rows,
-                  ["Profile only (O1x05). Tape sheet to a sacrificial plate; keep protective film on.", "No holes: the frame clamps the window."])]
+                  ["Profile only (O1x05). Tape sheet to a sacrificial plate; keep protective film on.", "No holes: the frame lip retains the window; bolt load must not pass through it."])]
     css = """body{font-family:Arial;font-size:10px;margin:0} section{page-break-after:always;padding:6mm} body{font-size:9px}
 .tb{border:1px solid #000;padding:4px;margin-bottom:4px} .views{display:flex;flex-wrap:wrap} .v{width:25%} .cap{font-weight:bold}
 .v svg{width:100%;height:auto} .cols{display:flex;gap:12px} .cols>div{flex:1} table{border-collapse:collapse;width:100%;font-size:9px}
